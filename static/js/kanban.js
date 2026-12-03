@@ -63,11 +63,13 @@ function addTask() {
     formData.append('description', document.getElementById('taskDesc').value.trim());
     formData.append('priority', document.getElementById('taskPriority').value);
     formData.append('due_date', document.getElementById('taskDue').value);
+    formData.append('website_url', document.getElementById('taskUrl').value.trim());
+    for (const file of document.getElementById('taskFiles').files) formData.append('attachments', file);
     fetch('/tasks/add', {method:'POST', body: formData})
-    .then(r => r.json())
+    .then(checkTaskResponse)
     .then(data => {
         if (data.status === 'ok') { closeModal('addTaskModal'); location.reload(); }
-    });
+    }).catch(error => alert(error.message));
 }
 
 function deleteTask(id) {
@@ -87,3 +89,31 @@ function closeModal(id) {
 }
 document.querySelectorAll('.modal-overlay').forEach(m =>
     m.addEventListener('click', e => { if(e.target===m) m.classList.remove('active'); }));
+
+async function checkTaskResponse(response) {
+    if (response.status === 413) throw new Error('Use at most 8 MB of files per task.');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save the change.');
+    return result;
+}
+
+async function updateResources(url, body) {
+    try {
+        await checkTaskResponse(await fetch(url, {method: 'POST', body}));
+        location.reload();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+document.querySelectorAll('.task-resources').forEach(form => {
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        updateResources(form.action, new FormData(form));
+    });
+});
+document.querySelectorAll('[data-remove-file]').forEach(button => {
+    button.addEventListener('click', () => {
+        if (confirm('Remove this file from the task?')) updateResources(button.dataset.removeFile);
+    });
+});

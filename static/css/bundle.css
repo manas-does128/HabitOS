@@ -1,0 +1,13 @@
+.bundle-wrap { display: grid; place-items: center; min-height: 88vh; padding: clamp(1rem, 5vw, 4rem); }
+.bundle-card { width: min(100%, 38rem); background: #f6f3ed; color: #182822; padding: clamp(1.6rem, 5vw, 3.2rem); border-radius: 1.4rem; }
+.bundle-brand { font-family: 'Space Mono', monospace; font-size: .85rem; }
+.bundle-brand span { color: #995236; }
+.bundle-card h1 { margin: 1.3rem 0; font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: .96; letter-spacing: -.06em; }
+.bundle-intro, .bundle-card li { line-height: 1.6; }
+.bundle-card ul { padding: 1.25rem 0 1.25rem 1.25rem; }
+.bundle-card h2, .bundle-price { border-top: 1px solid #bbbfaf; padding-top: 1.2rem; }
+.bundle-price { font-size: 2.3rem; font-weight: 700; }
+.bundle-price small { font-size: .9rem; font-weight: 400; }
+.bundle-button { display: block; width: 100%; margin-top: .8rem; padding: .85rem; text-align: center; background: #203d31; color: white; border: 0; border-radius: .55rem; font: inherit; cursor: pointer; text-decoration: none; }
+.bundle-button.secondary { background: #dae2d9; color: #172a20; }
+.bundle-link { display: inline-block; margin-top: .9rem; color: #203d31; }

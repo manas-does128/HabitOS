@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Task Progress — HabitOS{% endblock %}
+{% block title %}Tasks — HabitOS{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 {% endblock %}
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Task Progress</h1>
-        <p class="page-subtitle">Visualize and track your workflow</p>
+        <h1 class="page-title">Tasks</h1>
+        <p class="page-subtitle">Keep your next steps, links and files together.</p>
     </div>
     <button class="btn-primary" onclick="showAddTask()">+ New Task</button>
 </div>
@@ -16,7 +16,7 @@
     <!-- Tasks -->
     <div class="kanban-col" data-status="todo" ondragover="allowDrop(event)" ondrop="drop(event,'todo')">
         <div class="kanban-col-header" style="border-bottom-color:#6366f1">
-            <div class="col-title"><span class="col-dot" style="background:#6366f1"></span><h3>Tasks</h3></div>
+            <div class="col-title"><span class="col-dot" style="background:#6366f1"></span><h3>To do</h3></div>
             <span class="col-count" id="count-todo">{{ todo|length }}</span>
         </div>
         <div class="kanban-cards" id="col-todo">
@@ -74,6 +74,8 @@
                 <label>Description</label>
                 <textarea id="taskDesc" placeholder="Optional details..."></textarea>
             </div>
+            <div class="form-group"><label for="taskUrl">Website link</label><input type="url" id="taskUrl" placeholder="https://"></div>
+            <div class="form-group"><label for="taskFiles">Attachments</label><input type="file" id="taskFiles" multiple><small>Up to 5 files · 5 MB each · 8 MB total</small></div>
             <div class="form-row">
                 <div class="form-group">
                     <label>Priority</label>
