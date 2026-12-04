@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, session
 from utils.auth import login_required, get_current_user
-from utils.analytics import get_habit_chart_data, get_dsa_chart_data
+from utils.analytics import get_habit_chart_data
 from utils.db import get_db
 from bson import ObjectId
 from datetime import datetime, timedelta
@@ -39,7 +39,7 @@ def index():
         all_completions.extend(h.get("completions", []))
     current_streak = calc_streak(all_completions)
 
-    tasks       = list(db.tasks.find({"user_id": uid}).sort("created_at", -1).limit(5))
+    tasks       = list(db.tasks.find({"user_id": uid}, {"attachments.data": 0}).sort("created_at", -1).limit(5))
     tasks_todo  = db.tasks.count_documents({"user_id": uid, "status": {"$in": ["todo","started","in_progress"]}})
     tasks_done  = db.tasks.count_documents({"user_id": uid, "status": "done"})
 

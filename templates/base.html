@@ -60,19 +60,10 @@
                     <span class="nav-icon">◈</span>
                     <span>Habits</span>
                 </a>
-                <a href="/dsa" class="nav-item {% if request.endpoint == 'dsa.index' %}active{% endif %}">
-                    <span class="nav-icon">◎</span>
-                    <span>DSA Tracker</span>
-                </a>
                 <a href="{{ url_for('tasks.index') }}"
                     class="nav-item {% if request.endpoint == 'tasks.index' %}active{% endif %}">
                     <span class="nav-icon">▦</span>
-                    <span>Task Progress</span>
-                </a>
-                <a href="https://codolio.com/" target="_blank"
-                    class="nav-item {% if request.endpoint == 'coding.index' %}active{% endif %}">
-                    <span class="nav-icon">⬡</span>
-                    <span>Coding Profiles</span>
+                    <span>Tasks</span>
                 </a>
                 <a href="{{ url_for('analytics.index') }}"
                     class="nav-item {% if request.endpoint == 'analytics.index' %}active{% endif %}">
@@ -84,6 +75,7 @@
                     <span class="nav-icon">◯</span>
                     <span>Profile</span>
                 </a>
+                <a href="{{ url_for('bundle.offer') }}" class="nav-item"><span class="nav-icon">◇</span><span>Habit Starter Kit</span></a>
             </nav>
             <div class="sidebar-footer">
                 <div class="user-info">

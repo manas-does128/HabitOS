@@ -24,17 +24,13 @@ def index():
         all_completions.extend(h.get("completions", []))
     current_streak = calculate_streak(all_completions)
 
-    dsa_count = db.dsa_problems.count_documents({"user_id": uid})
     tasks_done = db.tasks.count_documents({"user_id": uid, "status": "done"})
-    coding_profiles = list(db.coding_profiles.find({"user_id": uid}))
 
     return render_template("profile.html",
         user=user,
         total_habits=total_habits,
         current_streak=current_streak,
-        dsa_count=dsa_count,
         tasks_done=tasks_done,
-        coding_profiles=coding_profiles
     )
 
 @profile_bp.route("/profile/update", methods=["POST"])

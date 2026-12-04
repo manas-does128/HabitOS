@@ -1,6 +1,6 @@
 # HabitOS 🚀
 
-> Productivity platform for students and developers to manage habits, DSA progress, coding profiles and tasks in one place.
+> Productivity platform for students and developers to manage habits, tasks, links and files in one place.
 
 <p align="left">
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white"/>
@@ -46,10 +46,8 @@
 ## Features
 
 - **Habit Tracker** — Daily habits with streaks, completion rates & calendar heatmap
-- **DSA Tracker** — Log solved problems with difficulty, platform & topic tags
-- **Kanban Board** — Drag-and-drop task management (Todo / In Progress / Done)
-- **Coding Profiles** — Fetch live stats from GitHub, LeetCode & Codeforces
-- **Analytics** — Charts for weekly/monthly habit activity, DSA progress, topics
+- **Tasks** — Drag-and-drop task management with saved links and file attachments (To do / Started / In progress / Done)
+- **Analytics** — Charts for weekly/monthly habit activity and task completions
 - **Profile Page** — Stats overview and account settings
 
 ## Tech Stack
@@ -74,7 +72,7 @@ pip install -r requirements.txt
 
 ### 2. Configure Environment
 
-Copy `.env` and fill in your values:
+Set environment variables on the host or create a private `.env.local` for local development:
 
 ```env
 MONGO_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/habitos?retryWrites=true&w=majority
@@ -109,8 +107,6 @@ HabitOS/
 │   ├── dashboard_routes.py
 │   ├── habit_routes.py
 │   ├── task_routes.py
-│   ├── dsa_routes.py
-│   ├── coding_routes.py
 │   ├── analytics_routes.py
 │   └── profile_routes.py
 ├── models/                 # MongoDB document schemas
@@ -126,8 +122,6 @@ HabitOS/
 | `users` | Account data |
 | `habits` | Habit definitions + completion dates |
 | `tasks` | Kanban tasks |
-| `dsa_problems` | Solved DSA problems |
-| `coding_profiles` | Platform usernames + fetched stats |
 
 ## API Endpoints
 
@@ -136,8 +130,6 @@ HabitOS/
 | POST | `/habits/complete/<id>` | Toggle today's completion |
 | POST | `/tasks/add` | Add new task (JSON) |
 | POST | `/tasks/update/<id>` | Update task status (drag-drop) |
-| GET | `/coding-profiles/fetch/<id>` | Refresh platform stats |
-| GET | `/dsa/stats` | DSA stats JSON |
 | GET | `/analytics/data` | Analytics data JSON |
 
 ## License
@@ -149,9 +141,13 @@ HabitOS/
 ### Habit Tracker
 ![Habits](Habits.png)
 
-### Task Progress
+### Tasks
 ![Tasks](Tasks.png)
 
 ### Analytics
 ![Analytics](Analytics.png)
 MIT
+
+## Bundle checkout
+
+See [merchant setup](BUNDLE.md) for Razorpay, PayPal and private PDF delivery.

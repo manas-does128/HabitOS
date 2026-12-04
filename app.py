@@ -1,13 +1,27 @@
 import os
+import secrets
+from urllib.parse import urlsplit
 from flask import Flask, redirect, url_for
 from dotenv import load_dotenv
 from utils.db import init_db
 
-load_dotenv()
+load_dotenv(".env.local")
 
 def create_app():
     app = Flask(__name__)
-    app.secret_key = os.getenv("SECRET_KEY", "habitos-dev-secret-2024")
+    mode = os.getenv("BUNDLE_MODE", "off")
+    if mode not in {"off", "sandbox", "live"}:
+        raise ValueError("Invalid BUNDLE_MODE")
+    secret = os.getenv("SECRET_KEY", "")
+    if mode != "off" and (len(secret) < 32 or not os.getenv("MONGO_URI")):
+        raise ValueError("Configure a fresh SECRET_KEY and MONGO_URI before enabling checkout.")
+    origin = os.getenv("BUNDLE_ORIGIN", os.getenv("RENDER_EXTERNAL_URL", "")).rstrip("/")
+    parsed = urlsplit(origin)
+    if mode != "off" and (parsed.scheme != "https" or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username):
+        raise ValueError("Set BUNDLE_ORIGIN to the public HTTPS site origin.")
+    app.config.update(BUNDLE_MODE=mode, BUNDLE_ORIGIN=origin, MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+                      SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(mode != "off"))
+    app.secret_key = secret or secrets.token_hex(32)
     app.config["MONGO_URI"] = os.getenv("MONGO_URI", "mongodb://localhost:27017/habitos")
 
     # Initialize DB
@@ -26,17 +40,17 @@ def create_app():
     app.register_blueprint(habit_bp)
     app.register_blueprint(task_bp)
     app.register_blueprint(analytics_bp)
-    from routes.dsa_routes import dsa_bp
-    app.register_blueprint(dsa_bp)
+    from routes.bundle_routes import bundle_bp
+    app.register_blueprint(bundle_bp)
     app.register_blueprint(profile_bp)
 
     @app.route("/")
     def index():
-        return redirect(url_for("auth.login"))
+        return redirect(url_for("bundle.offer" if mode != "off" else "auth.login"))
 
     return app
 
 
 if __name__ == "__main__":
     app = create_app()
-    app.run(host="0.0.0.0", port=8000, debug=True)
+    app.run(host="0.0.0.0", port=8000, debug=False)

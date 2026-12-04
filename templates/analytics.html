@@ -577,8 +577,6 @@
                 </div>
                 <div class="cal-mini-stat"><span class="cms-val" id="cms-t">–</span><span class="cms-lbl">Tasks</span>
                 </div>
-                <div class="cal-mini-stat"><span class="cms-val" id="cms-d">–</span><span class="cms-lbl">DSA</span>
-                </div>
             </div>
         </div>
 
@@ -764,27 +762,25 @@
             .then(data => {
                 const h = data.habits_completed || 0;
                 const t = data.tasks_done || 0;
-                const d = data.dsa_solved || 0;
 
                 /* Update mini stats inside calendar */
                 document.getElementById('cms-h').textContent = h;
                 document.getElementById('cms-t').textContent = t;
-                document.getElementById('cms-d').textContent = d;
                 document.getElementById('calMiniStats').classList.add('visible');
 
                 /* Update dcc subtitle */
-                const total = h + t + d;
+                const total = h + t;
                 document.getElementById('dccSubtitle').textContent =
                     total === 0 ? 'No activity recorded' :
-                        `${h} habit${h !== 1 ? 's' : ''} · ${t} task${t !== 1 ? 's' : ''} · ${d} DSA`;
+                        `${h} habit${h !== 1 ? 's' : ''} · ${t} task${t !== 1 ? 's' : ''}`;
 
                 /* ── Update ONLY the Daily chart ── */
                 if (dailyChartInst) {
                     const wrap = document.getElementById('dccCanvasWrap');
                     wrap.classList.add('fading');
                     setTimeout(() => {
-                        dailyChartInst.data.labels = ['Habits', 'Tasks', 'DSA'];
-                        dailyChartInst.data.datasets[0].data = [h, t, d];
+                        dailyChartInst.data.labels = ['Habits', 'Tasks'];
+                        dailyChartInst.data.datasets[0].data = [h, t];
                         dailyChartInst.update('active');
                         wrap.classList.remove('fading');
                         wrap.classList.add('chart-pop');
@@ -840,19 +836,17 @@
             const tot = valid.reduce((a, r) => ({
                 h: a.h + (r.habits_completed || 0),
                 t: a.t + (r.tasks_done || 0),
-                d: a.d + (r.dsa_solved || 0),
-            }), { h: 0, t: 0, d: 0 });
+            }), { h: 0, t: 0 });
 
             document.getElementById('cms-h').textContent = tot.h;
             document.getElementById('cms-t').textContent = tot.t;
-            document.getElementById('cms-d').textContent = tot.d;
             document.getElementById('calMiniStats').classList.add('visible');
             document.getElementById('dccSubtitle').textContent =
-                `${tot.h} habits · ${tot.t} tasks · ${tot.d} DSA`;
+                `${tot.h} habits · ${tot.t} tasks`;
 
             if (dailyChartInst) {
                 const weekData = valid.map(r =>
-                    (r.habits_completed || 0) + (r.tasks_done || 0) + (r.dsa_solved || 0));
+                    (r.habits_completed || 0) + (r.tasks_done || 0));
                 const wrap = document.getElementById('dccCanvasWrap');
                 wrap.classList.add('fading');
                 setTimeout(() => {

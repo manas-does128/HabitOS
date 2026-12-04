@@ -17,13 +17,11 @@ def get_weekly_stats(user_id):
             if isinstance(c, datetime) and c >= week_ago:
                 completed_this_week += 1
 
-    dsa_count = db.dsa_problems.count_documents({"user_id": uid})
     tasks_done = db.tasks.count_documents({"user_id": uid, "status": "done"})
 
     return {
         "total_habits": total_habits,
         "completed_this_week": completed_this_week,
-        "dsa_count": dsa_count,
         "tasks_done": tasks_done
     }
 
@@ -47,11 +45,3 @@ def get_habit_chart_data(user_id):
                     count += 1
         data.append(count)
     return {"labels": labels, "data": data}
-
-def get_dsa_chart_data(user_id):
-    db = get_db()
-    uid = ObjectId(user_id)
-    easy = db.dsa_problems.count_documents({"user_id": uid, "difficulty": "Easy"})
-    medium = db.dsa_problems.count_documents({"user_id": uid, "difficulty": "Medium"})
-    hard = db.dsa_problems.count_documents({"user_id": uid, "difficulty": "Hard"})
-    return {"easy": easy, "medium": medium, "hard": hard}

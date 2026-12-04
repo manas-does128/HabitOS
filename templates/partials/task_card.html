@@ -13,9 +13,26 @@
         {% if task.description %}
         <p class="card-desc">{{ task.description[:80] }}{% if task.description|length > 80 %}…{% endif %}</p>
         {% endif %}
+        {% if task.website_url %}<a class="resource-link" href="{{ task.website_url }}" target="_blank" rel="noopener noreferrer">Open website ↗</a>{% endif %}
+        {% for file in task.attachments %}
+        <div class="resource-row">
+            <a class="resource-link" href="{{ url_for('tasks.download', task_id=task._id, file_id=file.id) }}">{{ file.name }}</a>
+            <button type="button" class="icon-btn" data-remove-file="{{ url_for('tasks.remove_file', task_id=task._id, file_id=file.id) }}" aria-label="Remove {{ file.name }}">×</button>
+        </div>
+        {% endfor %}
+        <details class="resource-edit">
+            <summary>Edit link and files</summary>
+            <form action="{{ url_for('tasks.save_resources', task_id=task._id) }}" method="post" enctype="multipart/form-data" class="task-resources">
+                <input type="hidden" name="version" value="{{ task.resource_version|default(0) }}">
+                <label>Website link<input name="website_url" type="url" value="{{ task.website_url|default('') }}" placeholder="https://"></label>
+                <label>Add files<input name="attachments" type="file" multiple></label>
+                <small>5 files maximum · 5 MB each · 8 MB total</small>
+                <button class="btn-secondary">Save changes</button>
+            </form>
+        </details>
         <div class="card-footer">
             {% if task.due_date %}
-            <span class="card-due">📅 {{ task.due_date.strftime('%b %d') }}</span>
+            <span class="card-due">📅 {{ task.due_date.strftime('%b %d') if task.due_date.strftime is defined else task.due_date }}</span>
             {% endif %}
         </div>
     </div>
