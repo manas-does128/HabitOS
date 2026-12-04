@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from utils.auth import login_required, get_current_user
 from utils.db import get_db
+from utils.plans import insert_with_limit
 from models.habit_model import create_habit, is_completed_today
 from bson import ObjectId
 from datetime import datetime
@@ -41,7 +42,9 @@ def add():
         return redirect(url_for("habits.index"))
     habit = create_habit(session["user_id"], name, category, description, color=color)
     habit["days_of_week"] = days_of_week
-    db.habits.insert_one(habit)
+    if insert_with_limit(db.habits, habit, {"active": True}) is None:
+        flash("Your free plan includes one active habit. Upgrade to add more.", "info")
+        return redirect(url_for("bundle.offer"))
     flash(f"Habit '{name}' created!", "success")
     return redirect(url_for("habits.index"))
 
@@ -99,7 +102,7 @@ def delete(habit_id):
     uid = ObjectId(session["user_id"])
     db.habits.update_one(
         {"_id": ObjectId(habit_id), "user_id": uid},
-        {"$set": {"active": False}}
+        {"$set": {"active": False}, "$unset": {"free_slot": ""}}
     )
     flash("Habit deleted.", "info")
     return redirect(url_for("habits.index"))

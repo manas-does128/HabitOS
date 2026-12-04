@@ -66,7 +66,13 @@ function addTask() {
     formData.append('website_url', document.getElementById('taskUrl').value.trim());
     for (const file of document.getElementById('taskFiles').files) formData.append('attachments', file);
     fetch('/tasks/add', {method:'POST', body: formData})
-    .then(checkTaskResponse)
+    .then(async response => {
+        if (response.status === 402) {
+            window.location.assign('/bundle');
+            throw new Error('Upgrade to add more than one saved task.');
+        }
+        return checkTaskResponse(response);
+    })
     .then(data => {
         if (data.status === 'ok') { closeModal('addTaskModal'); location.reload(); }
     }).catch(error => alert(error.message));

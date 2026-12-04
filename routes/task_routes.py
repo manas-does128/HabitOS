@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 from models.task_model import create_task
 from utils.auth import get_current_user, login_required
 from utils.db import get_db
+from utils.plans import insert_with_limit
 
 task_bp = Blueprint("tasks", __name__)
 STATUSES = ("todo", "started", "in_progress", "done")
@@ -105,7 +106,10 @@ def add():
     task = create_task(session["user_id"], title, request.form.get("description", ""),
                        request.form.get("priority", "medium"), due)
     task.update(website_url=link, attachments=files)
-    result = get_db().tasks.insert_one(task)
+    import_saved_links(get_db(), get_current_user())
+    result = insert_with_limit(get_db().tasks, task)
+    if result is None:
+        return jsonify(error="Your free plan includes one saved task. Upgrade to add more.", upgrade_url=url_for("bundle.offer")), 402
     return jsonify(status="ok", id=str(result.inserted_id))
 
 

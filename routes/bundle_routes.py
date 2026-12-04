@@ -15,11 +15,11 @@ from utils.auth import login_required
 from utils.db import get_db
 
 bundle_bp = Blueprint("bundle", __name__)
-APP_AREAS = {"habits", "tasks", "dashboard", "analytics", "profile"}
 
 
 def order_key():
-    return current_app.config["BUNDLE_MODE"] + ":" + session["user_id"]
+    mode = current_app.config["BUNDLE_MODE"]
+    return ("sandbox" if mode == "sandbox" else "live") + ":" + session["user_id"]
 
 
 def private_kit():
@@ -33,13 +33,6 @@ def private_kit():
 
 def has_access():
     return bool(get_db().bundle_orders.find_one({"_id": order_key(), "status": "paid"}, {"_id": 1}))
-
-
-@bundle_bp.before_app_request
-def require_bundle():
-    if (request.blueprint in APP_AREAS and "user_id" in session
-            and current_app.config["BUNDLE_MODE"] != "off" and not has_access()):
-        return redirect(url_for("bundle.offer"), code=303)
 
 
 @bundle_bp.before_request

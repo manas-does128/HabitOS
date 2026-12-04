@@ -10,7 +10,7 @@ Set these in the service's **Environment**. For local development, the applicati
 | --- | --- |
 | `SECRET_KEY` | A fresh, random secret of at least 32 characters. Changing it signs existing sessions out. |
 | `MONGO_URI` | Your private MongoDB connection string with the HabitOS database name. |
-| `BUNDLE_MODE` | Start with `sandbox` on a staging service. Use `live` when ready to require payment. Default `off` keeps existing website access during setup. |
+| `BUNDLE_MODE` | Start with `sandbox` on a staging service. Use `live` when ready to require payment. Default `off` offers the free tier while checkout is unavailable. |
 | `BUNDLE_ORIGIN` | Public HTTPS origin of this service. Render's `RENDER_EXTERNAL_URL` also works. |
 | `BUNDLE_KIT_B64` | Base64 of the complete SprintSpace kit PDF. Alternatively, mount the private PDF outside static assets and supply its absolute path in `BUNDLE_KIT_PATH`. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | A matching pair from the merchant dashboard. Use test keys in sandbox and live keys in production. |
@@ -22,7 +22,7 @@ Configure either provider to offer that checkout option. Configure both to offer
 base64 -i private/sprintspace_habit_starter_kit.pdf | tr -d '\n' | pbcopy
 ```
 
-When checkout is enabled, the payment requirement applies to **existing and new accounts**. Existing habits and tasks stay in MongoDB. The first visit to Tasks imports the account's old tracker entries. Previously solved problems appear under Done.
+All accounts can use one active habit and one saved task for free. A verified purchase unlocks additional habits and tasks. Existing entries remain usable, and accounts already above the limit must upgrade before adding more. Deleting a task or archiving a habit frees its slot. Existing habits and tasks stay in MongoDB. The first visit to Tasks imports the account's old tracker entries. Previously solved problems appear under Done.
 
 ## Purchase and delivery
 

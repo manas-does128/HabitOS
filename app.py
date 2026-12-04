@@ -1,7 +1,7 @@
 import os
 import secrets
 from urllib.parse import urlsplit
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, url_for, session
 from dotenv import load_dotenv
 from utils.db import init_db
 
@@ -44,9 +44,14 @@ def create_app():
     app.register_blueprint(bundle_bp)
     app.register_blueprint(profile_bp)
 
+    @app.context_processor
+    def plan_context():
+        from utils.plans import is_paid
+        return {"paid_plan": "user_id" in session and is_paid()}
+
     @app.route("/")
     def index():
-        return redirect(url_for("bundle.offer" if mode != "off" else "auth.login"))
+        return redirect(url_for("dashboard.index" if "user_id" in session else "bundle.offer"))
 
     return app
 
