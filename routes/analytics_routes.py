@@ -60,12 +60,8 @@ def day_analytics():
     start = day.replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=1)
 
-    # Habits completed on this day
-    habits_completed = 0
-    for habit in db.habits.find({"user_id": uid}):
-        for c in habit.get("completions", []):
-            if isinstance(c, datetime) and start <= c < end:
-                habits_completed += 1
+    habits = list(db.habits.find({"user_id": uid}))
+    counts = habit_counts(habits, start)
 
     # Tasks completed on this day
     tasks_done = db.tasks.count_documents({
@@ -75,6 +71,34 @@ def day_analytics():
 
     return jsonify({
         "date": date_str,
-        "habits_completed": habits_completed,
+        "habits_completed": counts["done"],
+        "habits_not_done": counts["not_done"],
+        "series": [{"date": (start - timedelta(days=i)).strftime("%Y-%m-%d"),
+                    **habit_counts(habits, start - timedelta(days=i))}
+                   for i in range(29, -1, -1)] if request.args.get("series") == "1" else [],
         "tasks_done": tasks_done,
     })
+
+
+def habit_counts(habits, day):
+    end = day + timedelta(days=1)
+    done = 0
+    not_done = 0
+    for habit in habits:
+        completed = any(isinstance(c, datetime) and day <= c < end
+                        for c in habit.get("completions", []))
+        if completed:
+            done += 1
+            continue
+        created = habit.get("created_at")
+        archived = habit.get("archived_at")
+        if isinstance(created, datetime) and created >= end:
+            continue
+        if isinstance(archived, datetime) and archived < end:
+            continue
+        if not habit.get("active", True) and not isinstance(archived, datetime):
+            continue
+        schedule = habit.get("days_of_week", [])
+        if not schedule or day.strftime("%A") in schedule:
+            not_done += 1
+    return {"done": done, "not_done": not_done}

@@ -252,7 +252,7 @@
 
     .cal-mini-stats.visible {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 5px;
     }
 
@@ -573,9 +573,9 @@
 
             <!-- Mini stats (shown after date click) -->
             <div class="cal-mini-stats" id="calMiniStats">
-                <div class="cal-mini-stat"><span class="cms-val" id="cms-h">–</span><span class="cms-lbl">Habits</span>
+                <div class="cal-mini-stat"><span class="cms-val" id="cms-h">–</span><span class="cms-lbl">Done</span>
                 </div>
-                <div class="cal-mini-stat"><span class="cms-val" id="cms-t">–</span><span class="cms-lbl">Tasks</span>
+                <div class="cal-mini-stat"><span class="cms-val" id="cms-t">–</span><span class="cms-lbl">Not done</span>
                 </div>
             </div>
         </div>
@@ -756,40 +756,38 @@
         badge.textContent = dateStr.slice(5); // e.g. "05-17"
         badge.classList.add('active');
 
-        /* Fetch from existing /analytics/day endpoint */
-        fetch(`/analytics/day?date=${dateStr}`)
-            .then(r => r.json())
+        document.getElementById('calMiniStats').classList.remove('visible');
+        fetch(`/analytics/day?date=${dateStr}&series=1`)
+            .then(response => {
+                if (!response.ok) throw new Error('Unable to load this day');
+                return response.json();
+            })
             .then(data => {
-                const h = data.habits_completed || 0;
-                const t = data.tasks_done || 0;
-
-                /* Update mini stats inside calendar */
-                document.getElementById('cms-h').textContent = h;
-                document.getElementById('cms-t').textContent = t;
+                if (selectedDate !== dateStr) return;
+                const done = data.habits_completed;
+                const notDone = data.habits_not_done;
+                document.getElementById('cms-h').textContent = done;
+                document.getElementById('cms-t').textContent = notDone;
                 document.getElementById('calMiniStats').classList.add('visible');
-
-                /* Update dcc subtitle */
-                const total = h + t;
                 document.getElementById('dccSubtitle').textContent =
-                    total === 0 ? 'No activity recorded' :
-                        `${h} habit${h !== 1 ? 's' : ''} · ${t} task${t !== 1 ? 's' : ''}`;
-
-                /* ── Update ONLY the Daily chart ── */
-                if (dailyChartInst) {
-                    const wrap = document.getElementById('dccCanvasWrap');
-                    wrap.classList.add('fading');
-                    setTimeout(() => {
-                        dailyChartInst.data.labels = ['Habits', 'Tasks'];
-                        dailyChartInst.data.datasets[0].data = [h, t];
-                        dailyChartInst.update('active');
-                        wrap.classList.remove('fading');
-                        wrap.classList.add('chart-pop');
-                        setTimeout(() => wrap.classList.remove('chart-pop'), 400);
-                    }, 200);
-                }
+                    `${done} done · ${notDone} not done`;
+                const series = data.series;
+                dailyChartInst.data.labels = series.map(day => day.date);
+                const dataset = dailyChartInst.data.datasets[0];
+                dataset.label = 'Habits done';
+                dataset.data = series.map(day => day.done);
+                dataset.pointRadius = series.map(day => day.date === dateStr ? 8 : 2);
+                dataset.pointBackgroundColor = series.map(day => day.date === dateStr ? '#6fcf97' : '#c0c0c0');
+                dailyChartInst.update();
+                const index = series.findIndex(day => day.date === dateStr);
+                dailyChartInst.setActiveElements([{datasetIndex: 0, index}]);
+                dailyChartInst.tooltip.setActiveElements([{datasetIndex: 0, index}], {x: 0, y: 0});
+                dailyChartInst.update();
             })
             .catch(() => {
-                document.getElementById('dccSubtitle').textContent = 'Could not load data';
+                if (selectedDate === dateStr) {
+                    document.getElementById('dccSubtitle').textContent = 'Could not load this day. Select it again to retry.';
+                }
             });
     }
 
@@ -832,24 +830,28 @@
         document.getElementById('calSelectedLabel').textContent = weekLabel;
 
         Promise.all(fetches).then(results => {
+            if (activeWeek !== w || selectedDate !== null || weekLabel !== `Week ${w} · ${MONTH_NAMES[calM].slice(0, 3)} ${calY}`) return;
             const valid = results.filter(Boolean);
             const tot = valid.reduce((a, r) => ({
                 h: a.h + (r.habits_completed || 0),
-                t: a.t + (r.tasks_done || 0),
+                t: a.t + (r.habits_not_done || 0),
             }), { h: 0, t: 0 });
 
             document.getElementById('cms-h').textContent = tot.h;
             document.getElementById('cms-t').textContent = tot.t;
             document.getElementById('calMiniStats').classList.add('visible');
             document.getElementById('dccSubtitle').textContent =
-                `${tot.h} habits · ${tot.t} tasks`;
+                `${tot.h} done · ${tot.t} not done`;
 
             if (dailyChartInst) {
                 const weekData = valid.map(r =>
-                    (r.habits_completed || 0) + (r.tasks_done || 0));
+                    (r.habits_completed || 0));
                 const wrap = document.getElementById('dccCanvasWrap');
                 wrap.classList.add('fading');
                 setTimeout(() => {
+                    if (activeWeek !== w || selectedDate !== null) return;
+                    dailyChartInst.data.datasets[0].pointRadius = 3;
+                    dailyChartInst.data.datasets[0].pointBackgroundColor = "#c0c0c0";
                     dailyChartInst.data.labels = dayNums;
                     dailyChartInst.data.datasets[0].data = weekData;
                     dailyChartInst.update('active');
@@ -864,6 +866,10 @@
     /* ── Reset daily chart to 30-day overview ────────── */
     function resetDailyChart() {
         if (!dailyChartInst) return;
+        dailyChartInst.setActiveElements([]);
+        dailyChartInst.tooltip.setActiveElements([], {x: 0, y: 0});
+        dailyChartInst.data.datasets[0].pointRadius = 3;
+        dailyChartInst.data.datasets[0].pointBackgroundColor = "#c0c0c0";
         dailyChartInst.data.labels = monthlyLabels;
         dailyChartInst.data.datasets[0].data = monthlyData;
         dailyChartInst.update('active');
