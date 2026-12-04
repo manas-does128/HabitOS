@@ -102,7 +102,7 @@ def delete(habit_id):
     uid = ObjectId(session["user_id"])
     db.habits.update_one(
         {"_id": ObjectId(habit_id), "user_id": uid},
-        {"$set": {"active": False}, "$unset": {"free_slot": ""}}
+        {"$set": {"active": False, "archived_at": datetime.utcnow()}, "$unset": {"free_slot": ""}}
     )
     flash("Habit deleted.", "info")
     return redirect(url_for("habits.index"))
