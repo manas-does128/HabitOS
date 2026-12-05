@@ -125,7 +125,7 @@
             <div class="habit-color-bar" style="background:{{ habit.color }}"></div>
             <div class="habit-card-actions">
                 <button
-                    onclick="editHabit({{ habit._id|string|tojson }},{{ habit.name|tojson }},{{ habit.category|tojson }},{{ habit.description|default('')|tojson }},{{ habit.color|tojson }},{{ habit_days|tojson }},{{ habit.get('resource_url', '')|tojson }})"
+                    onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }})'
                     class="icon-btn">✎</button>
                 <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger">✕</button>
             </div>
