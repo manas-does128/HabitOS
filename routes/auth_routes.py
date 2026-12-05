@@ -1,8 +1,13 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from flask import Blueprint, current_app, render_template, request, redirect, url_for, session, flash
 from utils.db import get_db
 from models.user_model import create_user, check_password
+from utils.email_service import send_verification_email
 
 auth_bp = Blueprint("auth", __name__)
+
+def _verification_token(email):
+    return URLSafeTimedSerializer(current_app.secret_key, salt="habitos-email-verification").dumps(email)
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
@@ -20,6 +25,9 @@ def login():
             if not user:
                 user = db.users.find_one({"username": {"$regex": f"^{identifier}$", "$options": "i"}})
         if user and check_password(user["password"], password):
+            if not user.get("email_verified", False):
+                flash("Verify your email before signing in.", "warning")
+                return render_template("login.html", unverified_email=user.get("email", ""))
             session["user_id"] = str(user["_id"])
             session["username"] = user["username"]
             flash(f"Welcome back, {user['username']}! 🚀", "success")
@@ -52,13 +60,48 @@ def register():
         if db.users.find_one({"username": username}):
             flash("Username already taken.", "danger")
             return render_template("register.html")
+        if not current_app.config.get("RESEND_API_KEY") or not current_app.config.get("RESEND_FROM_EMAIL"):
+            flash("Email verification is temporarily unavailable. Please try again later.", "danger")
+            return render_template("register.html")
         user_doc = create_user(username, email, password)
         result = db.users.insert_one(user_doc)
-        session["user_id"] = str(result.inserted_id)
-        session["username"] = username
-        flash(f"Account created! Welcome to HabitOS, {username}! 🎯", "success")
-        return redirect(url_for("dashboard.index"))
+        try:
+            send_verification_email(email, _verification_token(email))
+        except Exception:
+            db.users.delete_one({"_id": result.inserted_id})
+            current_app.logger.exception("Could not send verification email")
+            flash("We could not send your verification email. Please try again.", "danger")
+            return render_template("register.html")
+        flash("Check your inbox for the verification link before signing in.", "success")
+        return redirect(url_for("auth.login"))
     return render_template("register.html")
+
+@auth_bp.route("/verify-email/<token>")
+def verify_email(token):
+    serializer = URLSafeTimedSerializer(current_app.secret_key, salt="habitos-email-verification")
+    try:
+        email = serializer.loads(token, max_age=86400)
+    except SignatureExpired:
+        flash("Verification link expired. Request a new one.", "warning")
+        return redirect(url_for("auth.login"))
+    except BadSignature:
+        flash("Invalid verification link.", "danger")
+        return redirect(url_for("auth.login"))
+    result = get_db().users.update_one({"email": email}, {"$set": {"email_verified": True}})
+    flash("Email verified. You can sign in now." if result.matched_count else "Account not found.", "success")
+    return redirect(url_for("auth.login"))
+
+@auth_bp.route("/resend-verification", methods=["POST"])
+def resend_verification():
+    email = request.form.get("email", "").strip().lower()
+    user = get_db().users.find_one({"email": email}) if email else None
+    if user and not user.get("email_verified", False):
+        try:
+            send_verification_email(email, _verification_token(email))
+        except Exception:
+            current_app.logger.exception("Could not resend verification email")
+    flash("If the address has an unverified account, a new link has been sent.", "info")
+    return redirect(url_for("auth.login"))
 
 @auth_bp.route("/logout")
 def logout():

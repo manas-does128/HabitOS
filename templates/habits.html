@@ -3,6 +3,17 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 <style>
+    .habits-grid .habit-card { animation: habitCardArrive .42s cubic-bezier(.2,.75,.25,1) both; }
+    .habits-grid .habit-card:nth-child(2) { animation-delay: .05s; }
+    .habits-grid .habit-card:nth-child(3) { animation-delay: .1s; }
+    .habits-grid .habit-card:nth-child(4) { animation-delay: .15s; }
+    @keyframes habitCardArrive { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+        .habits-grid .habit-card { animation: none; }
+        .habit-card { transition: none; }
+    }
+    .habit-resource-link { display: inline-flex; margin: 0 0 12px; color: #b7a5ff; font-size: 12px; text-decoration: none; }
+    .habit-resource-link:hover { color: #fff; text-decoration: underline; }
     /* ── Weekday picker ─────────────────────────────── */
     .day-picker {
         display: flex;
@@ -114,7 +125,7 @@
             <div class="habit-color-bar" style="background:{{ habit.color }}"></div>
             <div class="habit-card-actions">
                 <button
-                    onclick="editHabit('{{ habit._id }}','{{ habit.name }}','{{ habit.category }}','{{ habit.description | default('') }}','{{ habit.color }}',{{ habit_days | tojson }})"
+                    onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }})'
                     class="icon-btn">✎</button>
                 <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger">✕</button>
             </div>
@@ -132,6 +143,9 @@
             </div>
             {% if habit.description %}
             <p class="habit-card-desc">{{ habit.description }}</p>
+            {% endif %}
+            {% if habit.get('resource_url') %}
+            <a class="habit-resource-link" href="{{ habit.resource_url }}" target="_blank" rel="noopener noreferrer">Open class / meeting ↗</a>
             {% endif %}
             <div class="habit-progress">
                 <div class="progress-bar">
@@ -191,8 +205,13 @@
                     <option>Mindfulness</option>
                     <option>Coding</option>
                     <option>Reading</option>
+                    <option>Class / Meeting</option>
                     <option>General</option>
                 </select>
+            </div>
+            <div class="form-group">
+                <label>Class or meeting link <small>(optional)</small></label>
+                <input type="url" name="resource_url" maxlength="2048" placeholder="https://...">
             </div>
             <div class="form-group">
                 <label>Active Days <small>(tap to select — defaults to every day)</small></label>
@@ -243,8 +262,13 @@
                     <option>Mindfulness</option>
                     <option>Coding</option>
                     <option>Reading</option>
+                    <option>Class / Meeting</option>
                     <option>General</option>
                 </select>
+            </div>
+            <div class="form-group">
+                <label>Class or meeting link <small>(optional)</small></label>
+                <input type="url" name="resource_url" id="editResourceUrl" maxlength="2048" placeholder="https://...">
             </div>
             <div class="form-group">
                 <label>Active Days</label>
@@ -308,11 +332,12 @@
         ripple.classList.add('ripple-go');
     }
 
-    function editHabit(id, name, cat, desc, color, days) {
+    function editHabit(id, name, cat, desc, color, days, resourceUrl) {
         document.getElementById('editHabitForm').action = `/habits/edit/${id}`;
         document.getElementById('editName').value = name;
         document.getElementById('editDesc').value = desc;
         document.getElementById('editColor').value = color;
+        document.getElementById('editResourceUrl').value = resourceUrl || '';
         const sel = document.getElementById('editCategory');
         for (let o of sel.options) o.selected = (o.value === cat);
 

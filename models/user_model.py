@@ -6,6 +6,7 @@ def create_user(username, email, password):
     return {
         "username": username,
         "email": email,
+        "email_verified": False,
         "password": hashed,
         "avatar": "",
         "bio": "",
