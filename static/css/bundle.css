@@ -1,13 +1,33 @@
+.bundle-card {
+  --bundle-paper: #1b2720;
+  --bundle-ink: #f5f3e8;
+  --bundle-accent: #e6ac8d;
+  --bundle-rule: #4a5d50;
+  --bundle-action: #c2dfc8;
+  --bundle-on-action: #14271c;
+  --bundle-secondary: #33463a;
+  --bundle-on-secondary: #ecf3e9;
+}
+html[data-theme="light"] .bundle-card {
+  --bundle-paper: #f6f3ed;
+  --bundle-ink: #182822;
+  --bundle-accent: #995236;
+  --bundle-rule: #bbbfaf;
+  --bundle-action: #203d31;
+  --bundle-on-action: white;
+  --bundle-secondary: #dae2d9;
+  --bundle-on-secondary: #172a20;
+}
 .bundle-wrap { display: grid; place-items: center; min-height: 88vh; padding: clamp(1rem, 5vw, 4rem); }
-.bundle-card { width: min(100%, 38rem); background: #f6f3ed; color: #182822; padding: clamp(1.6rem, 5vw, 3.2rem); border-radius: 1.4rem; }
+.bundle-card { width: min(100%, 38rem); background: var(--bundle-paper); color: var(--bundle-ink); padding: clamp(1.6rem, 5vw, 3.2rem); border-radius: 1.4rem; }
 .bundle-brand { font-family: 'Space Mono', monospace; font-size: .85rem; }
-.bundle-brand span { color: #995236; }
+.bundle-brand span { color: var(--bundle-accent); }
 .bundle-card h1 { margin: 1.3rem 0; font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: .96; letter-spacing: -.06em; }
 .bundle-intro, .bundle-card li { line-height: 1.6; }
 .bundle-card ul { padding: 1.25rem 0 1.25rem 1.25rem; }
-.bundle-card h2, .bundle-price { border-top: 1px solid #bbbfaf; padding-top: 1.2rem; }
+.bundle-card h2, .bundle-price { border-top: 1px solid var(--bundle-rule); padding-top: 1.2rem; }
 .bundle-price { font-size: 2.3rem; font-weight: 700; }
 .bundle-price small { font-size: .9rem; font-weight: 400; }
-.bundle-button { display: block; width: 100%; margin-top: .8rem; padding: .85rem; text-align: center; background: #203d31; color: white; border: 0; border-radius: .55rem; font: inherit; cursor: pointer; text-decoration: none; }
-.bundle-button.secondary { background: #dae2d9; color: #172a20; }
-.bundle-link { display: inline-block; margin-top: .9rem; color: #203d31; }
+.bundle-button { display: block; width: 100%; margin-top: .8rem; padding: .85rem; text-align: center; background: var(--bundle-action); color: var(--bundle-on-action); border: 0; border-radius: .55rem; font: inherit; cursor: pointer; text-decoration: none; }
+.bundle-button.secondary { background: var(--bundle-secondary); color: var(--bundle-on-secondary); }
+.bundle-link { display: inline-block; margin-top: .9rem; color: var(--bundle-action); }

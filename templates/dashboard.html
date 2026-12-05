@@ -16,7 +16,7 @@
 <!-- ── 3 Stat Cards: Streak · Habits Today · Tasks Done ── -->
 <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
     <div class="stat-card">
-        <div class="stat-icon" style="color:#c8a96e">🔥</div>
+        <div class="stat-icon" style="color:var(--amber)">🔥</div>
         <div class="stat-info">
             <span class="stat-value" id="sv-streak">{{ current_streak }}</span>
             <span class="stat-label">Day Streak</span>
@@ -62,17 +62,17 @@
         <div style="display:flex;align-items:center;gap:14px;margin-top:4px">
             <div class="task-progress-ring">
                 <svg viewBox="0 0 60 60" width="56" height="56">
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="7" />
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="7"
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.05)" stroke-width="7" />
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.55)" stroke-width="7"
                         stroke-dasharray="{{ (pct * 150.8 / 100)|round(1) }} 150.8" stroke-dashoffset="37.7"
                         stroke-linecap="round" />
                 </svg>
                 <div class="ring-label">{{ pct }}%</div>
             </div>
             <div class="task-mini-stats">
-                <div class="tms-row"><span class="tms-dot" style="background:#6fcf97"></span><span>Done</span><strong>{{
+                <div class="tms-row"><span class="tms-dot" style="background:var(--green)"></span><span>Done</span><strong>{{
                         tasks_done }}</strong></div>
-                <div class="tms-row"><span class="tms-dot" style="background:#444"></span><span>Todo</span><strong>{{
+                <div class="tms-row"><span class="tms-dot" style="background:var(--text-muted)"></span><span>Todo</span><strong>{{
                         tasks_todo }}</strong></div>
                 <div class="task-progress-bar-wrap" style="margin-top:6px">
                     <div class="task-progress-bar-fill" style="width:{{ pct }}%"></div>
