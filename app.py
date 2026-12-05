@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 from urllib.parse import urlsplit
 from flask import Flask, redirect, url_for, session
@@ -21,6 +22,8 @@ def create_app():
         raise ValueError("Set BUNDLE_ORIGIN to the public HTTPS site origin.")
     app.config.update(BUNDLE_MODE=mode, BUNDLE_ORIGIN=origin, MAX_CONTENT_LENGTH=10 * 1024 * 1024,
                       SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(mode != "off"))
+    measurement_id = os.getenv("GA_MEASUREMENT_ID", "").strip()
+    app.config["GA_MEASUREMENT_ID"] = measurement_id if re.fullmatch(r"G-[A-Z0-9]+", measurement_id) else ""
     app.secret_key = secret or secrets.token_hex(32)
     app.config["MONGO_URI"] = os.getenv("MONGO_URI", "mongodb://localhost:27017/habitos")
 
@@ -48,6 +51,10 @@ def create_app():
     def plan_context():
         from utils.plans import is_paid
         return {"paid_plan": "user_id" in session and is_paid()}
+
+    @app.context_processor
+    def analytics_context():
+        return {"ga_measurement_id": app.config["GA_MEASUREMENT_ID"]}
 
     @app.route("/")
     def index():

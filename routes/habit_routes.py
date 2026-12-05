@@ -5,6 +5,7 @@ from utils.plans import insert_with_limit
 from models.habit_model import create_habit, is_completed_today
 from bson import ObjectId
 from datetime import datetime
+from routes.task_routes import safe_link
 
 habit_bp = Blueprint("habits", __name__)
 
@@ -33,6 +34,7 @@ def add():
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "General")
     description = request.form.get("description", "")
+    link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
     days_of_week = request.form.getlist("days_of_week")  # multi-select list
     if not days_of_week:
@@ -40,8 +42,12 @@ def add():
     if not name:
         flash("Habit name is required.", "danger")
         return redirect(url_for("habits.index"))
+    if link and not safe_link(link):
+        flash("Use a valid http or https class/meeting link.", "danger")
+        return redirect(url_for("habits.index"))
     habit = create_habit(session["user_id"], name, category, description, color=color)
     habit["days_of_week"] = days_of_week
+    habit["resource_url"] = safe_link(link)
     if insert_with_limit(db.habits, habit, {"active": True}) is None:
         flash("Your free plan includes one active habit. Upgrade to add more.", "info")
         return redirect(url_for("bundle.offer"))
@@ -83,14 +89,18 @@ def edit(habit_id):
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "General")
     description = request.form.get("description", "")
+    link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
     days_of_week = request.form.getlist("days_of_week")
     if not days_of_week:
         days_of_week = DAYS
+    if link and not safe_link(link):
+        flash("Use a valid http or https class/meeting link.", "danger")
+        return redirect(url_for("habits.index"))
     db.habits.update_one(
         {"_id": ObjectId(habit_id), "user_id": uid},
         {"$set": {"name": name, "category": category, "description": description,
-                  "color": color, "days_of_week": days_of_week}}
+                  "color": color, "days_of_week": days_of_week, "resource_url": safe_link(link)}}
     )
     flash("Habit updated!", "success")
     return redirect(url_for("habits.index"))
