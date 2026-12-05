@@ -10,7 +10,8 @@
 
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#080808">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="p:domain_verify" content="dc1aa5f2d82da9f562618b59ecbacc85"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,6 +37,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
 </head>
 
+{% macro theme_switch() %}
+<button class="theme-toggle" type="button">
+    <span class="to-light"><span aria-hidden="true">☀</span> Light mode</span>
+    <span class="to-dark"><span aria-hidden="true">☾</span> Dark mode</span>
+</button>
+{% endmacro %}
 <body>
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
@@ -101,12 +108,14 @@
                 <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-right">
                     <div class="topbar-date" id="currentDate"></div>
+                    {{ theme_switch() }}
                 </div>
             </div>
             {% block content %}{% endblock %}
         </main>
     </div>
     {% else %}
+    <div class="theme-toolbar">{{ theme_switch() }}</div>
     {% block auth_content %}{% endblock %}
     {% endif %}
 
