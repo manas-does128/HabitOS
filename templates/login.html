@@ -55,6 +55,12 @@
                     <span class="btn-arrow">→</span>
                 </button>
             </form>
+            {% if unverified_email %}
+            <form method="POST" action="{{ url_for('auth.resend_verification') }}" class="auth-switch">
+                <input type="hidden" name="email" value="{{ unverified_email }}">
+                <button type="submit" class="btn-secondary">Resend verification email</button>
+            </form>
+            {% endif %}
             <p class="auth-switch"><a href="{{ url_for('bundle.offer') }}">View the HabitOS + starter kit bundle</a></p>
             <p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></p>
         </div>

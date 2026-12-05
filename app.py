@@ -24,6 +24,8 @@ def create_app():
                       SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(mode != "off"))
     measurement_id = os.getenv("GA_MEASUREMENT_ID", "").strip()
     app.config["GA_MEASUREMENT_ID"] = measurement_id if re.fullmatch(r"G-[A-Z0-9]+", measurement_id) else ""
+    app.config["RESEND_API_KEY"] = os.getenv("RESEND_API_KEY", "")
+    app.config["RESEND_FROM_EMAIL"] = os.getenv("RESEND_FROM_EMAIL", "")
     app.secret_key = secret or secrets.token_hex(32)
     app.config["MONGO_URI"] = os.getenv("MONGO_URI", "mongodb://localhost:27017/habitos")
 
