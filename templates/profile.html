@@ -71,6 +71,7 @@
     <div class="content-card">
       <div class="content-card-header"><h3>Account Settings</h3></div>
       <form method="POST" action="{{ url_for('profile.change_password') }}">
+                {% if firebase_enabled %}<input type="hidden" name="auth_csrf" value="{{ auth_csrf_token() }}">{% endif %}
         <div class="form-group">
           <label>Current Password</label>
           <input type="password" name="current_password" placeholder="••••••••">
