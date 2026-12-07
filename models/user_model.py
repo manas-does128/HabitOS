@@ -18,6 +18,8 @@ def create_user(username, email, password):
     }
 
 def check_password(stored_hash, password):
+    if not stored_hash or not isinstance(password, str):
+        return False
     if isinstance(stored_hash, str):
         stored_hash = stored_hash.encode("utf-8")
     return bcrypt.checkpw(password.encode("utf-8"), stored_hash)

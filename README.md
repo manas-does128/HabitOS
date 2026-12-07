@@ -151,3 +151,35 @@ MIT
 ## Bundle checkout
 
 See [merchant setup](BUNDLE.md) for Razorpay, PayPal and private PDF delivery.
+
+### Public email verification without a custom mail domain
+
+Set `AUTH_PROVIDER=firebase`, `FIREBASE_API_KEY` (the project's Web API key), and
+`FIREBASE_PROJECT_ID` in the hosting environment. Keep `SECRET_KEY` stable and
+set `BUNDLE_ORIGIN` to the public HTTPS origin. Enable Email/Password in Firebase
+Authentication and add the site hostname to Authentication → Settings → Authorized
+domains. Firebase's default verification and password-reset email templates work
+without buying a custom domain. The Spark plan has sending quotas; consult the
+[official limits](https://firebase.google.com/docs/auth/limits).
+
+Passwords are checked by Firebase's HTTPS API. The server checks `emailVerified`
+from Firebase before issuing an HTTP-only Flask session. Provider tokens are not
+stored in browser cookies. Existing accounts migrate on their next password sign-in;
+they must confirm their email before access. Matching verified email ownership links
+the Firebase identity to the existing MongoDB user ID, retaining habits, tasks and
+purchases. Old password hashes are removed once the migration is verified. Existing
+sessions must sign in again after switching providers. A new account should use its
+email for its first sign-in; its username is saved locally after verification.
+
+Failed email delivery leaves the Firebase account available for retry. On the login
+page enter the email and password and select **Resend verification email**. Password
+reset is available from **Forgot password?**. No Resend credentials or SMTP setup are
+used when Firebase authentication is enabled. Switching back to legacy auth does not
+restore removed password hashes; keep Firebase configured for migrated accounts.
+
+Run auth regression checks without production credentials:
+`python -m pip install -r requirements-dev.txt` then
+`python -m unittest discover -s tests -v`. These use a mock database/provider and
+cover verified/unverified access, existing data retention, migration, reset/retry,
+CSRF, rate limits and provider outages. A real inbox verification remains a deployment
+acceptance check.

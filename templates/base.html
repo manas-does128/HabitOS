@@ -32,9 +32,11 @@
         rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_css %}{% endblock %}
+    {% if session.user_id %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
+    {% endif %}
 </head>
 
 {% macro theme_switch() %}
@@ -119,7 +121,7 @@
     {% block auth_content %}{% endblock %}
     {% endif %}
 
-    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
     {% block extra_js %}{% endblock %}
     <script>
         // Update date
@@ -131,7 +133,7 @@
 
         // Auto-dismiss flash messages
         setTimeout(() => {
-            document.querySelectorAll('.flash').forEach(f => f.remove());
+            document.querySelectorAll('.flash-success').forEach(f => f.remove());
         }, 5000);
 
         function toggleSidebar() {
@@ -143,7 +145,7 @@
             navigator.serviceWorker.register('/static/sw.js');
         }
     </script>
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    {% if session.user_id %}<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>{% endif %}
 </body>
 
 </html>

@@ -6,6 +6,8 @@ from bson import ObjectId
 import bcrypt
 from datetime import datetime
 from utils.helpers import calculate_streak
+from utils import firebase_auth
+from routes import firebase_routes
 
 profile_bp = Blueprint("profile", __name__)
 
@@ -53,16 +55,25 @@ def change_password():
     new_pw = request.form.get("new_password", "")
     confirm = request.form.get("confirm_password", "")
 
-    if not check_password(user["password"], current):
+    if not firebase_auth.enabled() and not check_password(user.get("password"), current):
         flash("Current password is incorrect.", "danger")
         return redirect(url_for("profile.index"))
-    if len(new_pw) < 6:
+    if not 6 <= len(new_pw) <= 4096:
         flash("New password must be at least 6 characters.", "danger")
         return redirect(url_for("profile.index"))
     if new_pw != confirm:
         flash("Passwords do not match.", "danger")
         return redirect(url_for("profile.index"))
 
+    if firebase_auth.enabled():
+        try:
+            firebase_routes.change_password(user, current, new_pw)
+        except firebase_auth.AuthError:
+            flash("Could not change password. Check your current password and try again.", "danger")
+            return redirect(url_for("profile.index"))
+        session.clear()
+        flash("Password changed. Sign in with your new password.", "success")
+        return redirect(url_for("auth.login"))
     hashed = bcrypt.hashpw(new_pw.encode("utf-8"), bcrypt.gensalt())
     db.users.update_one({"_id": uid}, {"$set": {"password": hashed}})
     flash("Password changed successfully!", "success")

@@ -2,7 +2,8 @@ import os
 import re
 import secrets
 from urllib.parse import urlsplit
-from flask import Flask, redirect, url_for, session
+from datetime import timedelta
+from flask import Flask, redirect, url_for, session, request
 from dotenv import load_dotenv
 from utils.db import init_db
 
@@ -26,6 +27,16 @@ def create_app():
     app.config["GA_MEASUREMENT_ID"] = measurement_id if re.fullmatch(r"G-[A-Z0-9]+", measurement_id) else ""
     app.config["RESEND_API_KEY"] = os.getenv("RESEND_API_KEY", "")
     app.config["RESEND_FROM_EMAIL"] = os.getenv("RESEND_FROM_EMAIL", "")
+    app.config["AUTH_PROVIDER"] = os.getenv("AUTH_PROVIDER", "legacy")
+    app.config["FIREBASE_API_KEY"] = os.getenv("FIREBASE_API_KEY", "")
+    app.config["FIREBASE_PROJECT_ID"] = os.getenv("FIREBASE_PROJECT_ID", "")
+    if app.config["AUTH_PROVIDER"] not in {"legacy", "firebase"}:
+        raise ValueError("Invalid AUTH_PROVIDER")
+    if app.config["AUTH_PROVIDER"] == "firebase":
+        if not all((app.config["FIREBASE_API_KEY"], app.config["FIREBASE_PROJECT_ID"], secret)):
+            raise ValueError("Configure Firebase and a persistent SECRET_KEY before enabling sign-in.")
+        app.config.update(SESSION_COOKIE_SECURE=origin.startswith("https://"),
+                          PERMANENT_SESSION_LIFETIME=timedelta(hours=12))
     app.secret_key = secret or secrets.token_hex(32)
     app.config["MONGO_URI"] = os.getenv("MONGO_URI", "mongodb://localhost:27017/habitos")
 
@@ -49,6 +60,23 @@ def create_app():
     app.register_blueprint(bundle_bp)
     app.register_blueprint(profile_bp)
 
+    @app.before_request
+    def require_current_auth():
+        if (app.config["AUTH_PROVIDER"] == "firebase" and "user_id" in session
+                and session.get("auth_provider") != "firebase"):
+            session.clear()
+
+    @app.context_processor
+    def authentication_context():
+        from routes.firebase_routes import csrf_token
+        return {"firebase_enabled": app.config["AUTH_PROVIDER"] == "firebase", "auth_csrf_token": csrf_token}
+
+    @app.after_request
+    def protect_auth_responses(response):
+        if request.endpoint and (request.endpoint.startswith("auth.") or request.endpoint == "profile.change_password"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.context_processor
     def plan_context():
         from utils.plans import is_paid
@@ -67,4 +95,4 @@ def create_app():
 
 if __name__ == "__main__":
     app = create_app()
-    app.run(host="0.0.0.0", port=8000, debug=False)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8000")), debug=False)
