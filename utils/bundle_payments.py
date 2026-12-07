@@ -66,8 +66,10 @@ def create_checkout(order, return_url, cancel_url):
         "intent": "CAPTURE",
         "purchase_units": [{"reference_id": reference, "custom_id": reference, "description": PRODUCT,
                             "amount": {"currency_code": "USD", "value": order["usd"]}}],
-        "payment_source": {"paypal": {"experience_context": {"shipping_preference": "NO_SHIPPING",
-                            "user_action": "PAY_NOW", "return_url": return_url, "cancel_url": cancel_url}}},
+        "payment_source": {"paypal": {"experience_context": {
+            "shipping_preference": "NO_SHIPPING", "user_action": "PAY_NOW",
+            "return_url": return_url, "cancel_url": cancel_url,
+        }}},
     })
     response.raise_for_status()
     body = response.json()
