@@ -29,3 +29,8 @@ All accounts can use one active habit and one saved task for free. A verified pu
 A buyer signs in, selects the applicable provider and approves a single payment on its hosted checkout. HabitOS checks the saved order against the merchant API after return. A buyer who closes the tab can return to `/bundle` and use **Check payment**. Keep the same account and provider while a purchase is pending. Completed purchases can reopen the dashboard and download the kit from the sidebar. Sandbox and live purchases have separate records.
 
 Before launch, use sandbox buyer accounts on staging to complete one purchase with each enabled provider. Check the return, PDF download, and access after signing in again. Use a private copy of the production configuration. Rotate any real credentials previously committed to repository history before accepting payments.
+
+
+## Free access promo code
+
+Set `BUNDLE_PROMO_CODE` to a long private code in Render. Share it only with the users you want to receive free access and the kit. Redemption is case-insensitive and each account can redeem it once. Keep it secret: anyone who gets the code can claim the offer. This is a single shared code, not individualized codes.
