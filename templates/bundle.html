@@ -17,6 +17,14 @@
     {% else %}
       <p class="bundle-price">US${{ usd }} <small>one-time purchase</small></p>
       {% if sandbox %}<p>Test checkout · sandbox payments only</p>{% endif %}
+      {% if session.user_id and promo_available %}
+        <form method="post" action="{{ url_for('bundle.redeem') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label for="promo-code">Have a promo code?</label>
+          <input id="promo-code" name="promo_code" type="text" autocomplete="off" maxlength="80" required>
+          <button class="bundle-button secondary" type="submit">Redeem code</button>
+        </form>
+      {% endif %}
       {% if order and order.status == 'pending' and order.remote_id %}
         <p>Your {{ 'Razorpay' if order.provider == 'razorpay' else 'PayPal' }} checkout is open.</p>
         <form method="post" action="{{ url_for('bundle.check') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bundle-button">Check payment</button></form>
@@ -26,7 +34,7 @@
           {% for provider in providers %}
             <form method="post" action="{{ url_for('bundle.start', provider=provider) }}">
               <input type="hidden" name="csrf" value="{{ csrf }}">
-              <button class="bundle-button">{{ 'India · Pay ₹150 with Razorpay' if provider == 'razorpay' else 'International · Pay US$' ~ usd ~ ' with PayPal' }}</button>
+              <button class="bundle-button">{{ 'Pay with Razorpay' if provider == 'razorpay' else 'Pay with PayPal' }}</button>
             </form>
           {% endfor %}
         {% else %}
