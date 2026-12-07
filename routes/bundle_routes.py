@@ -50,7 +50,32 @@ def offer():
     ready = bool(private_kit())
     providers = [p for p in ("razorpay", "paypal") if ready and payments.enabled(p, mode)]
     return render_template("bundle.html", order=order, providers=providers, csrf=token,
-                           usd=payments.USD_PRICE, sandbox=mode == "sandbox")
+                           usd=payments.USD_PRICE, sandbox=mode == "sandbox",
+                           promo_available=bool(os.getenv("BUNDLE_PROMO_CODE")))
+
+
+@bundle_bp.post("/bundle/redeem")
+@login_required
+def redeem():
+    configured = os.getenv("BUNDLE_PROMO_CODE", "").strip()
+    supplied = request.form.get("promo_code", "").strip()
+    if not configured or not supplied or not secrets.compare_digest(configured.casefold(), supplied.casefold()):
+        flash("That promo code isn't valid.", "warning")
+        return redirect(url_for("bundle.offer"), 303)
+    if not private_kit():
+        abort(503)
+    key = order_key()
+    orders = get_db().bundle_orders
+    grant = {"status": "paid", "provider": "promo", "mode": current_app.config["BUNDLE_MODE"],
+             "promo": "redeemed", "currency": "USD", "amount": "0.00"}
+    existing = orders.find_one({"_id": key})
+    if not existing:
+        orders.update_one({"_id": key}, {"$setOnInsert": grant, "$currentDate": {"paid_at": True}}, upsert=True)
+    elif existing.get("status") != "paid":
+        orders.update_one({"_id": key, "status": {"$ne": "paid"}},
+                          {"$set": grant, "$currentDate": {"paid_at": True}})
+    flash("Promo code applied. Your HabitOS access and kit are ready.", "success")
+    return redirect(url_for("bundle.offer"), 303)
 
 
 @bundle_bp.post("/bundle/start/<provider>")
@@ -77,8 +102,9 @@ def start(provider):
         origin = current_app.config["BUNDLE_ORIGIN"]
         try:
             opened = payments.create_checkout(order, origin + url_for("bundle.returned"), origin + url_for("bundle.offer"))
-        except (RequestException, KeyError, ValueError, payments.CheckoutError):
-            flash("Checkout could not be opened. Please retry with the same provider.", "warning")
+        except (RequestException, KeyError, ValueError, payments.CheckoutError) as error:
+            current_app.logger.warning("%s checkout creation failed (%s)", provider, type(error).__name__)
+            flash(f"{provider.title()} couldn't open checkout. Please try again. If it keeps failing, contact support.", "warning")
             return redirect(url_for("bundle.offer"), 303)
         result = orders.update_one({"_id": order_key(), "reference": order["reference"], "status": "pending"},
                                    {"$set": opened})
