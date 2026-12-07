@@ -15,7 +15,7 @@
       <a class="bundle-button" href="{{ url_for('dashboard.index') }}">Open HabitOS</a>
       <a class="bundle-button secondary" href="{{ url_for('bundle.kit') }}">Download the PDF kit</a>
     {% else %}
-      <p class="bundle-price">₹150 <small>one-time purchase</small></p>
+      <p class="bundle-price">US${{ usd }} <small>one-time purchase</small></p>
       {% if sandbox %}<p>Test checkout · sandbox payments only</p>{% endif %}
       {% if order and order.status == 'pending' and order.remote_id %}
         <p>Your {{ 'Razorpay' if order.provider == 'razorpay' else 'PayPal' }} checkout is open.</p>
