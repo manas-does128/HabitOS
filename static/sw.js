@@ -1,4 +1,4 @@
-const CACHE_NAME = "habitos-static-v2";
+const CACHE_NAME = "habitos-static-v3";
 const ASSETS = ["/static/css/style.css", "/static/js/theme.js", "/static/js/dashboard.js"];
 self.addEventListener("install", event => {
     event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
