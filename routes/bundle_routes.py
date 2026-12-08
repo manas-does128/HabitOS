@@ -1,6 +1,7 @@
 import base64
 import os
 import secrets
+import re
 from io import BytesIO
 from pathlib import Path
 
@@ -103,7 +104,23 @@ def start(provider):
         try:
             opened = payments.create_checkout(order, origin + url_for("bundle.returned"), origin + url_for("bundle.offer"))
         except (RequestException, KeyError, ValueError, payments.CheckoutError) as error:
-            current_app.logger.warning("%s checkout creation failed (%s)", provider, type(error).__name__)
+            response = getattr(error, "response", None)
+            codes = []
+            if response is not None:
+                try:
+                    body = response.json()
+                    if isinstance(body, dict):
+                        candidates = [body.get("name"), body.get("error")]
+                        details = body.get("details", [])
+                        if isinstance(details, list):
+                            candidates += [item.get("issue") for item in details if isinstance(item, dict)]
+                        codes = [value for value in candidates if isinstance(value, str)
+                                 and re.fullmatch(r"[A-Za-z_]{1,100}", value)]
+                except ValueError:
+                    pass
+            current_app.logger.warning("%s checkout creation failed (%s, HTTP=%s, codes=%s)",
+                                       provider, type(error).__name__,
+                                       getattr(response, "status_code", None), ",".join(codes))
             flash(f"{provider.title()} couldn't open checkout. Please try again. If it keeps failing, contact support.", "warning")
             return redirect(url_for("bundle.offer"), 303)
         result = orders.update_one({"_id": order_key(), "reference": order["reference"], "status": "pending"},
