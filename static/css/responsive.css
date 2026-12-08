@@ -55,8 +55,17 @@ body:not(:has(.app-layout)) .install-help { margin-left: 1rem; }
  .sheet-grid { grid-template-columns: minmax(0, 1fr); }
  .stats-grid { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
  .dash-main-row, .charts-row { grid-template-columns: minmax(0, 1fr); }
- .stat-card, .stat-info { min-width: 0; }
- .stat-label { overflow-wrap: anywhere; }
+ .stat-card { min-width: 0; padding: 16px; gap: 14px; border-radius: 18px; }
+ .stat-icon { width: 48px; height: 48px; flex: 0 0 48px; }
+ .stat-info { min-width: 0; gap: 4px; }
+ .stat-value { font-size: clamp(24px, 7vw, 30px); }
+ .stat-label { color: var(--text-secondary); font-size: 12px; letter-spacing: .04em; overflow-wrap: anywhere; }
+ .compact-header { padding: 16px 16px 18px; gap: 12px; }
+ .page-title { font-size: clamp(28px, 8vw, 36px); }
+ .page-subtitle { font-size: 14px; line-height: 1.5; }
+ .dash-chart-sm { padding: 18px; min-width: 0; }
+ .dash-chart-sm .chart-header h3 { font-size: 13px; }
+ .dash-main-row, .stats-grid { gap: 12px; }
  .kanban-board { overflow-x: auto; overscroll-behavior-x: contain; }
  .day-picker { flex-wrap: wrap; }
 }
