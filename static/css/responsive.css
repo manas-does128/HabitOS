@@ -1,0 +1,59 @@
+/* Shared layout for phones, tablets, narrow tabs and installed windows. */
+.main-content, .app-layout, .topbar-right { min-width: 0; }
+body, .app-layout, .main-content { min-height: 100dvh; }
+img { max-width: 100%; }
+.sidebar { height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+.topbar { padding-top: max(10px, env(safe-area-inset-top)); }
+.sidebar-backdrop { display: none; }
+.bundle-card { overflow-wrap: anywhere; }
+.bundle-wrap { min-height: auto; }
+.region-picker { margin-top: 1.5rem; }
+.bundle-card select, .bundle-card input { font-size: 16px; min-height: 48px; }
+.bundle-button { min-height: 48px; }
+.payment-panel { margin-top: 1.5rem; }
+.payment-panel p { margin-block: .8rem; line-height: 1.55; }
+.upi-qr { display: block; width: min(100%, 300px); height: auto; margin: 1.5rem auto; background: white; border-radius: 12px; padding: 12px; }
+.promo-panel { border-top: 1px solid var(--bundle-rule); margin-top: 1.5rem; padding-top: 1rem; }
+.promo-panel summary { cursor: pointer; min-height: 44px; }
+.install-help { position: relative; z-index: 1; margin: 1rem; margin-left: max(1rem, var(--sidebar-w)); padding: 1rem; color: var(--text-secondary); font-size: .85rem; }
+.install-help p { max-width: 50rem; line-height: 1.6; margin-block: .5rem; }
+.install-help summary { cursor: pointer; min-height: 44px; }
+body:not(:has(.app-layout)) .install-help { margin-left: 1rem; }
+.payment-reviews { display: grid; gap: 1rem; padding: 1rem; }
+.review-card { padding: 1.5rem; border: 1px solid var(--border); border-radius: 16px; overflow-wrap: anywhere; }
+.review-card p, .review-card label { margin-block: 1rem; }
+@media (max-width: 1024px) and (min-width: 769px) {
+ :root { --sidebar-w: 200px; }
+ .topbar, .page-header { padding-inline: 20px; }
+ .bundle-wrap { padding: 1.5rem; }
+}
+@media (max-width: 768px) {
+ .sidebar { width: min(85vw, 280px); padding-top: env(safe-area-inset-top); }
+ .sidebar:not(.open) { visibility: hidden; }
+ .nav-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 90; background: #0008; border: 0; }
+ .mobile-menu-btn { min-width: 44px; min-height: 44px; }
+ .nav-item, .logout-btn, .icon-btn, .btn-primary, .btn-secondary { min-height: 44px; }
+ .topbar-right { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+ .topbar-date { font-size: 10px; }
+ .bundle-wrap { padding: 16px; }
+ .bundle-card { padding: 24px 20px; border-radius: 20px; }
+ .bundle-card h1 { font-size: clamp(2rem, 9vw, 3.5rem); line-height: 1.05; }
+ input, select, textarea { font-size: 16px !important; }
+ .modal-overlay { padding: 12px; }
+ .modal { max-height: calc(100dvh - 24px); padding: 20px; }
+ .modal-actions { flex-wrap: wrap; }
+ .modal-actions button { flex: 1; }
+ .flash-container { left: 12px; right: 12px; max-width: none; top: max(12px, env(safe-area-inset-top)); }
+ .install-help { margin-left: 1rem; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+ .page-header { align-items: flex-start; }
+}
+@media (max-width: 380px) { .topbar-date { display: none; } .bundle-wrap { padding: 8px; } .bundle-card { padding: 20px 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+@media (max-width: 768px) {
+ .sheet-input-row, .resource-row { flex-wrap: wrap; }
+ .sheet-grid { grid-template-columns: minmax(0, 1fr); }
+ .stats-grid, .charts-row { grid-template-columns: minmax(0, 1fr); }
+ .kanban-board { overflow-x: auto; overscroll-behavior-x: contain; }
+ .day-picker { flex-wrap: wrap; }
+}

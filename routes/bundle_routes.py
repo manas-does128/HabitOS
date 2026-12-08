@@ -4,6 +4,7 @@ import secrets
 import re
 from io import BytesIO
 from pathlib import Path
+from datetime import datetime, timezone
 
 from bson import ObjectId
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
@@ -46,13 +47,19 @@ def validate_post():
 @bundle_bp.get("/bundle")
 def offer():
     mode = current_app.config["BUNDLE_MODE"]
+    region = request.args.get("region", "")
+    region = region if region in {"india", "international"} else ""
     order = get_db().bundle_orders.find_one({"_id": order_key()}) if "user_id" in session else None
     token = session.setdefault("checkout_token", secrets.token_urlsafe(32))
     ready = bool(private_kit())
     providers = [p for p in ("razorpay", "paypal") if ready and payments.enabled(p, mode)]
     return render_template("bundle.html", order=order, providers=providers, csrf=token,
                            usd=payments.USD_PRICE, sandbox=mode == "sandbox",
-                           promo_available=bool(os.getenv("BUNDLE_PROMO_CODE")))
+                           promo_available=bool(os.getenv("BUNDLE_PROMO_CODE")), region=region,
+                           upi_qr=os.getenv("UPI_QR_URL", "/static/images/upi-qr.png"),
+                           upi_ready=upi_ready(),
+                           claim=get_db().upi_claims.find_one({"_id": order_key()}) if "user_id" in session else None,
+                           reviewer=is_reviewer())
 
 
 @bundle_bp.post("/bundle/redeem")
@@ -83,6 +90,8 @@ def redeem():
 @login_required
 def start(provider):
     mode = current_app.config["BUNDLE_MODE"]
+    if provider != "paypal" or request.form.get("region") != "international":
+        abort(400)
     if not payments.enabled(provider, mode) or not private_kit():
         abort(503)
     orders = get_db().bundle_orders
@@ -173,3 +182,72 @@ def kit():
                          download_name="SprintSpace-Habit-Starter-Kit.pdf")
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+def is_reviewer():
+    from utils.auth import get_current_user
+    allowed = {value.strip().lower() for value in os.getenv("UPI_REVIEWER_EMAILS", "").split(",") if value.strip()}
+    if not allowed or "user_id" not in session:
+        return False
+    user = get_current_user()
+    return bool(user and user.get("email_verified") is True and user.get("email", "").lower() in allowed)
+
+
+def upi_ready():
+    return all(os.getenv(key, "").strip() for key in
+               ("UPI_REVIEWER_EMAILS",))
+
+
+@bundle_bp.post("/bundle/upi/claim")
+@login_required
+def upi_claim():
+    if request.form.get("region") != "india" or not upi_ready() or not private_kit():
+        abort(400)
+    reference = request.form.get("reference", "").strip()
+    if not re.fullmatch(r"[0-9]{12}", reference):
+        flash("Enter the 12-digit UPI transaction reference from your payment app.", "warning")
+        return redirect(url_for("bundle.offer", region="india"), 303)
+    claims = get_db().upi_claims
+    # One claim per account; submissions cannot create paid access or replace reviewed claims.
+    claims.update_one({"_id": order_key()}, {"$setOnInsert": {
+        "user_id": session["user_id"], "reference": reference,
+        "status": "pending", "amount": "150.00", "currency": "INR",
+        "created_at": datetime.now(timezone.utc)}}, upsert=True)
+    flash("Payment submitted for review. Access unlocks after receipt is confirmed.", "info")
+    return redirect(url_for("bundle.offer", region="india"), 303)
+
+
+@bundle_bp.get("/bundle/upi/review")
+@login_required
+def upi_review():
+    if not is_reviewer():
+        abort(403)
+    return render_template("upi_review.html", claims=list(get_db().upi_claims.find({"status": "pending"}).limit(100)),
+                           csrf=session.setdefault("checkout_token", secrets.token_urlsafe(32)))
+
+
+@bundle_bp.post("/bundle/upi/approve")
+@login_required
+def upi_approve():
+    if not is_reviewer():
+        abort(403)
+    if request.form.get("confirmed") != "yes":
+        abort(400)
+    db = get_db()
+    claim = db.upi_claims.find_one({"_id": request.form.get("claim_id"), "status": "pending"})
+    if not claim or not private_kit():
+        abort(400)
+    # Unique receipt record stops the same reference unlocking different accounts.
+    receipt = db.upi_receipts.find_one_and_update(
+        {"_id": claim["reference"]}, {"$setOnInsert": {"claim_id": claim["_id"]}},
+        upsert=True, return_document=ReturnDocument.AFTER)
+    if receipt["claim_id"] != claim["_id"]:
+        flash("This reference has already been used for another account.", "warning")
+        return redirect(url_for("bundle.upi_review"), 303)
+    db.bundle_orders.update_one({"_id": claim["_id"]}, {"$setOnInsert": {"status": "pending"}}, upsert=True)
+    db.bundle_orders.update_one({"_id": claim["_id"], "status": {"$ne": "paid"}}, {"$set": {
+        "status": "paid", "provider": "upi", "currency": "INR", "amount": "150.00",
+        "paid_at": datetime.now(timezone.utc), "reviewed_by": session["user_id"]}})
+    db.upi_claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "approved"}})
+    flash("Payment confirmed and account unlocked.", "success")
+    return redirect(url_for("bundle.upi_review"), 303)

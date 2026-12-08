@@ -34,3 +34,11 @@ Before launch, use sandbox buyer accounts on staging to complete one purchase wi
 ## Free access promo code
 
 Set `BUNDLE_PROMO_CODE` to a long private code in Render. Share it only with the users you want to receive free access and the kit. Redemption is case-insensitive and each account can redeem it once. Keep it secret: anyone who gets the code can claim the offer. This is a single shared code, not individualized codes.
+
+## Regional checkout and manual UPI review
+
+The offer starts without a price. Region selection shows INR 150 and the supplied QR for India, or USD 1.61 and PayPal outside India. Set `UPI_REVIEWER_EMAILS` to a comma-separated list of verified owner emails; this enables UPI submissions. The default QR asset is `/static/images/upi-qr.png` (`UPI_QR_URL` can override it). Do not put the uncropped source image in the repository.
+
+A 12-digit transaction reference creates a pending claim only. The verified owner visits `/bundle/upi/review`, verifies actual bank receipt and the full amount, then explicitly approves. References are reserved uniquely to prevent reuse across accounts. A screenshot or submitted reference alone never grants access. Existing paid entitlements are preserved. The reviewer must register and verify the allowlisted email before using the review page.
+
+The web app can be installed using the browser's installation menu. The root-scoped worker caches static assets only; account and payment pages are never cached. Install icons are included at 192px and 512px. Free hosting still has server wake-up delays.
