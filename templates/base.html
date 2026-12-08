@@ -14,7 +14,7 @@
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="p:domain_verify" content="dc1aa5f2d82da9f562618b59ecbacc85"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}HabitOS{% endblock %}</title>
     {% if ga_measurement_id %}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_measurement_id }}"></script>
@@ -32,6 +32,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
     {% if session.user_id %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
@@ -104,10 +105,11 @@
             </div>
         </aside>
 
+        <button class="sidebar-backdrop" aria-label="Close navigation" onclick="toggleSidebar(false)"></button>
         <!-- Main content -->
         <main class="main-content">
             <div class="topbar">
-                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <button class="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-right">
                     <div class="topbar-date" id="currentDate"></div>
                     {{ theme_switch() }}
@@ -122,6 +124,7 @@
     {% endif %}
 
     {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
+    <details class="install-help"><summary>Install HabitOS</summary><p>Android: open the browser menu and choose Install app or Add to Home screen. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p><button id="install-app" class="btn-secondary" hidden>Install app</button></details>
     {% block extra_js %}{% endblock %}
     <script>
         // Update date
@@ -136,15 +139,22 @@
             document.querySelectorAll('.flash-success').forEach(f => f.remove());
         }, 5000);
 
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar) return;
+            const expanded = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', expanded);
+            document.body.classList.toggle('nav-open', expanded);
+            document.querySelector('.mobile-menu-btn')?.setAttribute('aria-expanded', String(expanded));
         }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleSidebar(false); });
     </script>
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/static/sw.js');
+            navigator.serviceWorker.register('/sw.js', {scope: '/', updateViaCache: 'none'}).catch(() => {});
         }
     </script>
+    <script src="{{ url_for('static', filename='js/install.js') }}" defer></script>
     {% if session.user_id %}<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>{% endif %}
 </body>
 

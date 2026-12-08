@@ -15,36 +15,62 @@
       <a class="bundle-button" href="{{ url_for('dashboard.index') }}">Open HabitOS</a>
       <a class="bundle-button secondary" href="{{ url_for('bundle.kit') }}">Download the PDF kit</a>
     {% else %}
-      <p class="bundle-price">US${{ usd }} <small>one-time purchase</small></p>
-      {% if sandbox %}<p>Test checkout · sandbox payments only</p>{% endif %}
-      {% if session.user_id and promo_available %}
-        <form method="post" action="{{ url_for('bundle.redeem') }}">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <label for="promo-code">Have a promo code?</label>
-          <input id="promo-code" name="promo_code" type="text" autocomplete="off" maxlength="80" required>
-          <button class="bundle-button secondary" type="submit">Redeem code</button>
-        </form>
-      {% endif %}
-      {% if order and order.status == 'pending' and order.remote_id %}
-        <p>Your {{ 'Razorpay' if order.provider == 'razorpay' else 'PayPal' }} checkout is open.</p>
-        <form method="post" action="{{ url_for('bundle.check') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bundle-button">Check payment</button></form>
-        <form method="post" action="{{ url_for('bundle.start', provider=order.provider) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bundle-button secondary">Resume checkout</button></form>
-      {% elif providers %}
-        {% if session.user_id %}
-          {% for provider in providers %}
-            <form method="post" action="{{ url_for('bundle.start', provider=provider) }}">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <button class="bundle-button">{{ 'Pay with Razorpay' if provider == 'razorpay' else 'Pay with PayPal' }}</button>
+      <form method="get" action="{{ url_for('bundle.offer') }}" class="region-picker">
+        <label for="payment-region">Where are you paying from?</label>
+        <select id="payment-region" name="region" required>
+          <option value="">Select your region</option>
+          <option value="india" {{ 'selected' if region == 'india' }}>India · UPI</option>
+          <option value="international" {{ 'selected' if region == 'international' }}>Outside India · PayPal</option>
+        </select>
+        <button class="bundle-button secondary" type="submit">Show payment options</button>
+      </form>
+      {% if region %}
+      <section class="payment-panel" aria-label="Payment options">
+        <p class="bundle-price">{{ '₹150' if region == 'india' else 'US$' ~ usd }} <small>one-time purchase</small></p>
+        {% if sandbox %}<p>Test checkout · sandbox only</p>{% endif %}
+        {% if not session.user_id %}
+          <a class="bundle-button" href="{{ url_for('auth.login') }}">Sign in to upgrade</a>
+        {% elif region == 'india' %}
+          {% if claim %}
+            <p role="status">{{ 'Payment approved.' if claim.status == 'approved' else 'Payment awaiting manual review.' }}</p>
+            <p>Reference: {{ claim.reference }}</p>
+            <p>We will unlock your account after confirming receipt. Please do not pay again.</p>
+          {% elif upi_ready %}
+            <p>Scan to pay HabitOS using any UPI app.</p>
+            <img class="upi-qr" src="{{ upi_qr }}" alt="HabitOS UPI payment QR code">
+            <a class="bundle-button secondary" href="{{ upi_qr }}" download="HabitOS-payment-QR.png">Save QR code</a>
+            <p>On your phone, save the QR and select it from your UPI app’s gallery scanner. Enter the amount shown above.</p>
+            <form method="post" action="{{ url_for('bundle.upi_claim') }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="region" value="india">
+              <label for="upi-reference">After paying, enter your transaction reference</label>
+              <input id="upi-reference" name="reference" inputmode="numeric" pattern="[0-9]{12}" minlength="12" maxlength="12" required aria-describedby="review-note">
+              <p id="review-note">Submitting a reference does not immediately unlock access. We verify receipt first.</p>
+              <button class="bundle-button" type="submit">Submit for verification</button>
             </form>
-          {% endfor %}
-        {% else %}
-          <a class="bundle-button" href="{{ url_for('auth.register') }}">Create a free account</a>
-          <a class="bundle-link" href="{{ url_for('auth.login') }}">Already registered? Sign in</a>
-        {% endif %}
-      {% else %}
-        <p>Paid upgrades are coming soon. You can use the free plan now.</p>
-        {% if not session.user_id %}<a class="bundle-link" href="{{ url_for('auth.login') }}">Sign in to HabitOS</a>{% endif %}
+          {% else %}<p>Indian UPI payments are being set up. Please use the free plan for now.</p>{% endif %}
+        {% elif 'paypal' in providers %}
+          <p>For customers outside India. Payment is verified securely through PayPal.</p>
+          {% if order and order.status == 'pending' and order.remote_id and order.provider == 'paypal' %}
+            <p>PayPal order reference: {{ order.remote_id }}</p>
+            <form method="post" action="{{ url_for('bundle.check') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bundle-button secondary">Check payment status</button></form>
+          {% endif %}
+          <form method="post" action="{{ url_for('bundle.start', provider='paypal') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="region" value="international">
+            <button class="bundle-button">{{ 'Resume PayPal checkout' if order and order.remote_id else 'Pay with PayPal' }}</button>
+          </form>
+        {% else %}<p>International checkout is temporarily unavailable.</p>{% endif %}
+      </section>
       {% endif %}
+      {% if session.user_id and promo_available %}
+        <details class="promo-panel"><summary>Have a promo code?</summary>
+          <form method="post" action="{{ url_for('bundle.redeem') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label for="promo-code">Promo code</label><input id="promo-code" name="promo_code" maxlength="80" required>
+            <button class="bundle-button secondary">Redeem code</button>
+          </form>
+        </details>
+      {% endif %}
+      {% if reviewer %}<a class="bundle-link" href="{{ url_for('bundle.upi_review') }}">Review UPI payments</a>{% endif %}
     {% endif %}
   </article>
 </section>

@@ -90,6 +90,19 @@ def create_app():
     def index():
         return redirect(url_for("dashboard.index" if "user_id" in session else "bundle.offer"))
 
+    @app.get("/sw.js")
+    def service_worker():
+        response = app.send_static_file("sw.js")
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Service-Worker-Allowed"] = "/"
+        return response
+
+    @app.after_request
+    def fresh_pages(response):
+        if response.mimetype == "text/html":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     return app
 
 
