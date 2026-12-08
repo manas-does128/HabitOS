@@ -53,7 +53,10 @@ body:not(:has(.app-layout)) .install-help { margin-left: 1rem; }
 @media (max-width: 768px) {
  .sheet-input-row, .resource-row { flex-wrap: wrap; }
  .sheet-grid { grid-template-columns: minmax(0, 1fr); }
- .stats-grid, .charts-row { grid-template-columns: minmax(0, 1fr); }
+ .stats-grid { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+ .dash-main-row, .charts-row { grid-template-columns: minmax(0, 1fr); }
+ .stat-card, .stat-info { min-width: 0; }
+ .stat-label { overflow-wrap: anywhere; }
  .kanban-board { overflow-x: auto; overscroll-behavior-x: contain; }
  .day-picker { flex-wrap: wrap; }
 }
