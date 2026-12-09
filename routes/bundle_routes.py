@@ -10,7 +10,7 @@ from bson import ObjectId
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
                    send_file, session, url_for)
 from pymongo import ReturnDocument
-from requests import RequestException
+from requests import RequestException, post
 
 from utils import bundle_payments as payments
 from utils.auth import login_required
@@ -209,10 +209,25 @@ def upi_claim():
         return redirect(url_for("bundle.offer", region="india"), 303)
     claims = get_db().upi_claims
     # One claim per account; submissions cannot create paid access or replace reviewed claims.
-    claims.update_one({"_id": order_key()}, {"$setOnInsert": {
+    result = claims.update_one({"_id": order_key()}, {"$setOnInsert": {
         "user_id": session["user_id"], "reference": reference,
         "status": "pending", "amount": "150.00", "currency": "INR",
         "created_at": datetime.now(timezone.utc)}}, upsert=True)
+    if result.upserted_id is not None:
+        try:
+            response = post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": "Bearer " + os.getenv("RESEND_API_KEY", ""),
+                         "Idempotency-Key": "upi-review-" + order_key()},
+                json={"from": os.getenv("RESEND_FROM_EMAIL", ""),
+                      "to": [email.strip() for email in os.environ["UPI_REVIEWER_EMAILS"].split(",") if email.strip()],
+                      "subject": "HabitOS UPI payment awaiting review",
+                      "text": "A customer submitted a UPI payment reference. Check your bank receipt and review the submission at "
+                              + current_app.config["BUNDLE_ORIGIN"].rstrip("/") + "/bundle/upi/review"},
+                timeout=6)
+            response.raise_for_status()
+        except RequestException:
+            current_app.logger.warning("UPI claim saved but reviewer email delivery failed.")
     flash("Payment submitted for review. Access unlocks after receipt is confirmed.", "info")
     return redirect(url_for("bundle.offer", region="india"), 303)
 
