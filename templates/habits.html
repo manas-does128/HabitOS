@@ -80,6 +80,7 @@
 </style>
 {% endblock %}
 {% block content %}
+<div class="module-view module-habits">
 {% if not paid_plan %}<p class="page-subtitle">Free plan · one active habit and one saved task. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
 
 <div class="page-header">
@@ -90,7 +91,7 @@
     <button class="btn-primary" onclick="showModal('addHabitModal')">+ New Habit</button>
 </div>
 
-<div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="stats-grid module-stats">
     <div class="stat-card">
         <div class="stat-icon">◈</div>
         <div class="stat-info">
@@ -366,4 +367,5 @@
     document.querySelectorAll('.modal-overlay').forEach(m =>
         m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); }));
 </script>
+</div>
 {% endblock %}

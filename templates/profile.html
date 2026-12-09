@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 {% endblock %}
 {% block content %}
+<div class="module-view module-profile">
 <div class="page-header">
     <div>
         <h1 class="page-title">Profile</h1>
@@ -11,7 +12,7 @@
     </div>
 </div>
 
-<div style="padding: 0 32px 32px; display: grid; grid-template-columns: 320px 1fr; gap: 24px;">
+<div class="profile-layout">
 
   <!-- Profile Card -->
   <div>
@@ -43,7 +44,7 @@
 
   <!-- Stats -->
   <div style="display:flex;flex-direction:column;gap:16px;">
-    <div class="stats-grid" style="padding:0;grid-template-columns:repeat(2,1fr);">
+    <div class="stats-grid profile-stats">
       <div class="stat-card">
         <div class="stat-icon">◈</div>
         <div class="stat-info">
@@ -88,5 +89,6 @@
       </form>
     </div>
   </div>
+</div>
 </div>
 {% endblock %}

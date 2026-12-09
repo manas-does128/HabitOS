@@ -497,6 +497,7 @@
 {% endblock %}
 
 {% block content %}
+<div class="module-view module-analytics">
 
 <div class="page-header">
     <div>
@@ -506,7 +507,7 @@
 </div>
 
 <!-- ── Summary stat cards ── -->
-<div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="stats-grid module-stats">
     <div class="stat-card">
         <div class="stat-icon">◈</div>
         <div class="stat-info">
@@ -900,4 +901,5 @@
         document.getElementById('calSelectedLabel').textContent = '';
     }
 </script>
+</div>
 {% endblock %}
