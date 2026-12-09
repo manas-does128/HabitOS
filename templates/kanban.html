@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 {% endblock %}
 {% block content %}
+<div class="module-view module-tasks">
 {% if not paid_plan %}<p class="page-subtitle">Free plan · one active habit and one saved task. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
 <div class="page-header">
     <div>
@@ -101,4 +102,5 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+</div>
 {% endblock %}
