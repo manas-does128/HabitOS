@@ -117,7 +117,7 @@ def add():
     import_saved_links(get_db(), get_current_user())
     result = insert_with_limit(get_db().tasks, task)
     if result is None:
-        return jsonify(error="Your free plan includes one saved task. Upgrade to add more.", upgrade_url=url_for("bundle.offer")), 402
+        return jsonify(error="Your free plan includes two saved tasks. Upgrade to add more.", upgrade_url=url_for("bundle.offer")), 402
     return jsonify(status="ok", id=str(result.inserted_id))
 
 

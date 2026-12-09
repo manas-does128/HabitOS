@@ -50,7 +50,7 @@ def add():
     habit["days_of_week"] = days_of_week
     habit["resource_url"] = safe_link(link)
     if insert_with_limit(db.habits, habit, {"active": True}) is None:
-        flash("Your free plan includes one active habit. Upgrade to add more.", "info")
+        flash("Your free plan includes two active habits. Upgrade to add more.", "info")
         return redirect(url_for("bundle.offer"))
     flash(f"Habit '{name}' created!", "success")
     return redirect(url_for("habits.index"))
