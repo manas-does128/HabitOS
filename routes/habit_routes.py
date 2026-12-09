@@ -22,6 +22,7 @@ def index():
     uid = ObjectId(session["user_id"])
     habits = list(db.habits.find({"user_id": uid, "active": True}).sort("created_at", -1))
     for habit in habits:
+        habit["resource_url"] = safe_link(habit.get("resource_url", ""))
         habit["completed_today"] = is_completed_today(habit)
         habit["completion_rate"] = get_completion_rate(habit)
         habit["streak"] = get_habit_streak(habit)
