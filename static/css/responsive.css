@@ -121,9 +121,9 @@ body:not(:has(.app-layout)) .install-help { margin-left: 1rem; }
   .module-view .cb-text { font-size: 13px; }
   .module-view .btn-primary,
   .module-view .btn-secondary,
-  .module-view .btn-icon,
+  .module-view .icon-btn,
   .module-view .day-btn { min-height: 44px; }
-  .module-view .btn-icon { min-width: 44px; }
+  .module-view .icon-btn { min-width: 44px; }
   .module-view .modal-overlay { padding: 12px; }
   .module-view .modal { width: 100%; min-width: 0; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 20px 16px; }
   .module-view .form-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
