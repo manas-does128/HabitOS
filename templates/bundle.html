@@ -6,7 +6,7 @@
   <article class="bundle-card">
     <p class="bundle-brand">HabitOS <span>×</span> SprintSpace</p>
     <h1>Build your first habit free.</h1>
-    <p>Start free with one active habit and one saved task, including links and attachments.</p>
+    <p>Start free with two active habits and two saved tasks, including links and attachments.</p>
     <a class="bundle-button secondary" href="{{ url_for('dashboard.index' if session.user_id else 'auth.register') }}">{{ 'Continue with HabitOS' if session.user_id else 'Create a free account' }}</a>
     <p class="bundle-intro">Plan your week on paper and keep your daily habits, tasks, links and files together in HabitOS.</p>
     <ul><li>Unlimited habits and tasks in HabitOS</li><li>A four-page PDF with a routine planner, habit stacking worksheet, seven-day tracker and weekly reset prompts</li></ul>
