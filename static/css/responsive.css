@@ -69,3 +69,85 @@ body:not(:has(.app-layout)) .install-help { margin-left: 1rem; }
  .kanban-board { overflow-x: auto; overscroll-behavior-x: contain; }
  .day-picker { flex-wrap: wrap; }
 }
+
+/* Module layouts: keep dashboard styling independent. */
+.module-view { min-width: 0; }
+.module-view .module-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.module-view .profile-layout { padding: 0 32px 32px; display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px; }
+.module-view .profile-stats { padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.module-view .profile-layout > *,
+.module-view .stat-info,
+.module-view .habit-card,
+.module-view .kanban-col,
+.module-view .kanban-card,
+.module-view .daily-row > *,
+.module-view .two-col-row > * { min-width: 0; }
+.module-view .profile-layout,
+.module-view .habit-card-name,
+.module-view .habit-card-desc,
+.module-view .card-title,
+.module-view .card-desc { overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .module-view .page-header { align-items: stretch; flex-direction: column; gap: 16px; padding: 24px 16px 20px; }
+  .module-view .page-title { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+  .module-view .page-subtitle { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .module-view > .page-subtitle { margin: 12px 16px 0; }
+  .module-view .module-stats,
+  .module-view .profile-stats { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .module-view .stat-card { min-width: 0; padding: 16px; gap: 14px; }
+  .module-view .stat-icon { width: 44px; height: 44px; flex: 0 0 44px; font-size: 22px; }
+  .module-view .stat-value { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+  .module-view .stat-label { font-size: 12px; line-height: 1.5; white-space: normal; }
+  .module-view .profile-layout { padding: 0 16px 24px; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .module-view .content-card { padding: 18px 16px; }
+  .module-view .content-card-header h3 { font-size: 13px; }
+  .module-view .habits-grid,
+  .module-view .kanban-board.kanban-4col { grid-template-columns: minmax(0, 1fr); padding: 0 16px 24px; gap: 16px; }
+  .module-view .kanban-col { min-height: 120px; }
+  .module-view .kanban-col-header { padding: 16px; }
+  .module-view .col-title h3 { font-size: 13px; }
+  .module-view .card-body { padding: 14px; }
+  .module-view .card-title,
+  .module-view .habit-card-name { font-size: 17px; line-height: 1.4; }
+  .module-view .card-desc,
+  .module-view .habit-card-desc { font-size: 14px; line-height: 1.6; }
+  .module-view .habit-card-body { padding: 12px 16px 16px; }
+  .module-view .habit-card-footer,
+  .module-view .resource-row { flex-wrap: wrap; gap: 12px; }
+  .module-view .habit-days-badge { flex-wrap: wrap; }
+  .module-view .habit-day-chip { font-size: 11px; }
+  .module-view .habit-resource-link { font-size: 14px; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
+  .module-view .habit-cb-label { min-height: 44px; }
+  .module-view .cb-text { font-size: 13px; }
+  .module-view .btn-primary,
+  .module-view .btn-secondary,
+  .module-view .btn-icon,
+  .module-view .day-btn { min-height: 44px; }
+  .module-view .btn-icon { min-width: 44px; }
+  .module-view .modal-overlay { padding: 12px; }
+  .module-view .modal { width: 100%; min-width: 0; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 20px 16px; }
+  .module-view .form-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .module-view .form-group { min-width: 0; }
+  .module-view input:not([type="checkbox"]):not([type="color"]),
+  .module-view select,
+  .module-view textarea { min-width: 0; max-width: 100%; font-size: 16px; }
+  .module-view .day-picker { flex-wrap: wrap; gap: 6px; }
+  .module-view .day-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .module-view .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .module-view .modal-actions > button { flex: 1; }
+  .module-view .daily-row,
+  .module-view .two-col-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .module-view .ana-wrap { padding: 0 16px 24px; }
+  .module-view .cal-card { padding: 16px 12px; }
+  .module-view .cal-cell { min-height: 36px; }
+  .module-view .cal-nav-btn { width: 44px; height: 44px; }
+  .module-view .cal-week-btn { min-height: 36px; }
+  .module-view .dcc-header,
+  .module-view .acc-header { gap: 10px; flex-wrap: wrap; }
+  .module-view .dcc-title-block { min-width: 0; flex: 1; }
+  .module-view .dcc-title,
+  .module-view .dcc-subtitle,
+  .module-view .acc-title { overflow-wrap: anywhere; white-space: normal; }
+  .module-view .dcc-canvas-wrap,
+  .module-view .acc-canvas-wrap { position: relative; min-width: 0; width: 100%; }
+}
