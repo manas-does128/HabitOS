@@ -19,11 +19,19 @@ METADATA_ONLY = {"attachments.data": 0}
 
 
 def safe_link(value):
-    if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() or ord(c) < 32 or c == chr(92) for c in value):
+    if not isinstance(value, str):
         return ""
+    value = value.strip()
+    if not value or len(value) > 2048 or any(c.isspace() or ord(c) < 32 or c == chr(92) for c in value):
+        return ""
+    # Accept domains pasted without a scheme and store a canonical HTTPS URL.
+    if "://" not in value and not value.startswith("//"):
+        value = "https://" + value
     try:
         parsed = urlsplit(value)
-        if parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username and not parsed.password:
+        if (parsed.scheme in {"http", "https"} and parsed.hostname
+                and not parsed.username and not parsed.password):
+            parsed.port  # Reject malformed host:port values.
             return value
     except ValueError:
         pass
