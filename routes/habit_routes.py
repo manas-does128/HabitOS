@@ -37,6 +37,7 @@ def add():
     description = request.form.get("description", "")
     link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
+    reminder_time = request.form.get("reminder_time", "").strip()
     days_of_week = request.form.getlist("days_of_week")  # multi-select list
     if not days_of_week:
         days_of_week = DAYS  # default: every day
@@ -49,6 +50,7 @@ def add():
     habit = create_habit(session["user_id"], name, category, description, color=color)
     habit["days_of_week"] = days_of_week
     habit["resource_url"] = safe_link(link)
+    habit["reminder_time"] = reminder_time if len(reminder_time) == 5 else ""
     if insert_with_limit(db.habits, habit, {"active": True}) is None:
         flash("Your free plan includes two active habits. Upgrade to add more.", "info")
         return redirect(url_for("bundle.offer"))
@@ -92,6 +94,7 @@ def edit(habit_id):
     description = request.form.get("description", "")
     link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
+    reminder_time = request.form.get("reminder_time", "").strip()
     days_of_week = request.form.getlist("days_of_week")
     if not days_of_week:
         days_of_week = DAYS
@@ -101,7 +104,8 @@ def edit(habit_id):
     db.habits.update_one(
         {"_id": ObjectId(habit_id), "user_id": uid},
         {"$set": {"name": name, "category": category, "description": description,
-                  "color": color, "days_of_week": days_of_week, "resource_url": safe_link(link)}}
+                  "color": color, "days_of_week": days_of_week, "resource_url": safe_link(link),
+                  "reminder_time": reminder_time if len(reminder_time) == 5 else ""}}
     )
     flash("Habit updated!", "success")
     return redirect(url_for("habits.index"))

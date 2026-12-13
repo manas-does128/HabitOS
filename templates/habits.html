@@ -121,12 +121,12 @@
 <div class="habits-grid">
     {% for habit in habits %}
     {% set habit_days = habit.get('days_of_week', DAYS) %}
-    <div class="habit-card {% if habit.completed_today %}habit-done{% endif %}" id="hcard-{{ habit._id }}">
+    <div class="habit-card {% if habit.completed_today %}habit-done{% endif %}" id="hcard-{{ habit._id }}" data-reminder-time="{{ habit.get("reminder_time", "") }}" data-habit-name="{{ habit.name|e }}">
         <div class="habit-card-top">
             <div class="habit-color-bar" style="background:{{ habit.color }}"></div>
             <div class="habit-card-actions">
                 <button
-                    onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }})'
+                    onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }}, {{ habit.get("reminder_time", "")|tojson }})'
                     class="icon-btn">✎</button>
                 <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger">✕</button>
             </div>
@@ -215,6 +215,10 @@
                 <input type="text" inputmode="url" name="resource_url" maxlength="2048" placeholder="https://zoom.us/...">
             </div>
             <div class="form-group">
+                <label>Reminder time <small>(optional)</small></label>
+                <input type="time" name="reminder_time">
+            </div>
+            <div class="form-group">
                 <label>Active Days <small>(tap to select — defaults to every day)</small></label>
                 <div class="day-picker" id="addDayPicker">
                     {% for d in DAYS %}
@@ -272,6 +276,10 @@
                 <input type="text" inputmode="url" name="resource_url" id="editResourceUrl" maxlength="2048" placeholder="https://zoom.us/...">
             </div>
             <div class="form-group">
+                <label>Reminder time <small>(optional)</small></label>
+                <input type="time" name="reminder_time" id="editReminderTime">
+            </div>
+            <div class="form-group">
                 <label>Active Days</label>
                 <div class="day-picker" id="editDayPicker">
                     {% for d in DAYS %}
@@ -324,12 +332,13 @@
         ripple.classList.add('ripple-go');
     }
 
-    function editHabit(id, name, cat, desc, color, days, resourceUrl) {
+    function editHabit(id, name, cat, desc, color, days, resourceUrl, reminderTime) {
         document.getElementById('editHabitForm').action = `/habits/edit/${id}`;
         document.getElementById('editName').value = name;
         document.getElementById('editDesc').value = desc;
         document.getElementById('editColor').value = color;
         document.getElementById('editResourceUrl').value = resourceUrl || '';
+        document.getElementById('editReminderTime').value = reminderTime || '';
         const sel = document.getElementById('editCategory');
         for (let o of sel.options) o.selected = (o.value === cat);
 
