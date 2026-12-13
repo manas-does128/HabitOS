@@ -25,7 +25,14 @@
     if (button) { button.textContent = permission === 'granted' ? 'Reminders enabled ✓' : 'Enable reminders'; button.disabled = permission === 'granted'; }
     if (permission === 'granted') habits().forEach(schedule);
   }
-  function init() { const button = document.getElementById('enable-notifications'); button?.addEventListener('click', enable); if (Notification.permission === 'granted') habits().forEach(schedule); }
+  function refreshButton() {
+    const button = document.getElementById('enable-notifications');
+    if (!button) return;
+    if (!('Notification' in window)) { button.textContent = 'Notifications unavailable'; button.disabled = true; return; }
+    if (Notification.permission === 'granted') { button.textContent = 'Reminders enabled ✓'; button.disabled = true; }
+    else if (Notification.permission === 'denied') { button.textContent = 'Allow notifications in browser settings'; button.disabled = true; }
+  }
+  function init() { refreshButton(); const button = document.getElementById('enable-notifications'); button?.addEventListener('click', enable); if (Notification.permission === 'granted') habits().forEach(schedule); }
   document.addEventListener('DOMContentLoaded', init);
   window.HabitOSReminders = { schedule };
 })();
