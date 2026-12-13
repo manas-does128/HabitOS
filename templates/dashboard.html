@@ -92,7 +92,7 @@
         {% if habits %}
         <div class="habit-list">
             {% for habit in habits[:6] %}
-            <div class="habit-item {% if habit.completed_today %}completed{% endif %}">
+            <div class="habit-item {% if habit.completed_today %}completed{% endif %}" data-reminder-time="{{ habit.get("reminder_time", "") }}" data-habit-name="{{ habit.name|e }}">
                 <div class="habit-color" style="background:{{ habit.color }}"></div>
                 <div class="habit-info">
                     <span class="habit-name">{{ habit.name }}</span>
