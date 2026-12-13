@@ -870,3 +870,17 @@ details summary::-webkit-details-marker {
 .theme-toggle .to-dark,
 html[data-theme="light"] .theme-toggle .to-light { display: none; }
 html[data-theme="light"] .theme-toggle .to-dark { display: inline; }
+
+/* Interactive polish and theme-aware branding */
+.brand-icon { width: 38px; height: 38px; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.16); transition: transform .25s ease, box-shadow .25s ease; }
+.brand-icon img { display:block; width:100%; height:100%; }
+.brand-icon:hover { transform: rotate(-4deg) scale(1.06); box-shadow: 0 12px 26px rgba(0,0,0,.24); }
+.btn-primary, .btn-secondary, .nav-item, .stat-card, .habit-card, .content-card, .chart-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease; }
+.btn-primary:hover, .btn-secondary:hover { transform: translateY(-2px); }
+.habit-card:hover, .content-card:hover, .chart-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(0,0,0,.12); }
+.habit-card:focus-within { border-color: var(--border-hover); box-shadow: 0 0 0 3px rgba(var(--ink-rgb),.08); }
+[data-reminder-time]::after { content: attr(data-reminder-time); float:right; font: 700 10px 'Space Mono',monospace; color:var(--text-muted); opacity:.8; }
+html[data-theme="dark"] .brand-icon { box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+@media (prefers-reduced-motion: reduce) {
+  .brand-icon, .btn-primary, .btn-secondary, .nav-item, .stat-card, .habit-card, .content-card, .chart-card { transition: none; }
+}
