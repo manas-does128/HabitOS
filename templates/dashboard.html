@@ -52,7 +52,7 @@
     </div>
 
     <!-- Task progress ring -->
-    <div class="chart-card dash-chart-sm">
+    <div class="chart-card dash-chart-sm" id="taskProgressCard">
         <div class="chart-header">
             <h3>Tasks</h3>
             <a href="{{ url_for('tasks.index') }}" class="see-all" style="font-size:11px">→</a>
@@ -144,6 +144,7 @@
     </div>
 </div>
 
+<script type="application/json" id="dashboardChartData">{{ habit_chart | tojson }}</script>
 <script>
     const habitChartData = {{ habit_chart | tojson }};
 
@@ -166,12 +167,7 @@
     );
 });
 
-    function toggleHabit(id, cb) {
-        fetch(`/habits/complete/${id}`, { method: 'POST' }).then(r => r.json()).then(data => {
-            const item = cb.closest('.habit-item');
-            if (data.status === 'completed') item.classList.add('completed');
-            else { item.classList.remove('completed'); cb.checked = false; }
-        });
-    }
+    function toggleHabit(id, cb) { return HabitOS.toggleHabit(id, cb); }
+
 </script>
 {% endblock %}

@@ -24,6 +24,7 @@ function drop(e, status) {
     const card = document.getElementById(`task-${id}`);
     if (!card) return;
     card.classList.remove('dragging');
+    const previousCol = card.parentElement;
     const targetCol = document.getElementById(`col-${status}`);
     if (targetCol) {
         targetCol.appendChild(card);
@@ -36,6 +37,10 @@ function drop(e, status) {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({status})
+    }).then(checkTaskResponse).then(() => HabitOS.saved()).catch(error => {
+        previousCol.appendChild(card);
+        updateCounts();
+        HabitOS.notify(error.message);
     });
 }
 
@@ -69,23 +74,23 @@ function addTask() {
     .then(async response => {
         if (response.status === 402) {
             window.location.assign('/bundle');
-            throw new Error('Upgrade to add more than one saved task.');
+            throw new Error('Upgrade to add more than two saved tasks.');
         }
         return checkTaskResponse(response);
     })
     .then(data => {
-        if (data.status === 'ok') { closeModal('addTaskModal'); location.reload(); }
+        if (data.status === 'ok') { closeModal('addTaskModal'); HabitOS.saved(); }
     }).catch(error => alert(error.message));
 }
 
 function deleteTask(id) {
     if (!confirm('Delete this task?')) return;
     fetch(`/tasks/delete/${id}`, {method:'POST'})
-    .then(r => r.json())
+    .then(checkTaskResponse)
     .then(() => {
         const card = document.getElementById(`task-${id}`);
-        if (card) { card.classList.add('removing'); setTimeout(() => { card.remove(); updateCounts(); }, 300); }
-    });
+        if (card) { card.classList.add('removing'); setTimeout(() => { card.remove(); updateCounts(); HabitOS.saved(); }, 300); }
+    }).catch(error => HabitOS.notify(error.message));
 }
 
 function showModal(id) { document.getElementById(id).classList.add('active'); }
@@ -103,23 +108,29 @@ async function checkTaskResponse(response) {
     return result;
 }
 
-async function updateResources(url, body) {
+async function updateResources(url, body, form) {
     try {
         await checkTaskResponse(await fetch(url, {method: 'POST', body}));
-        location.reload();
+        if (form) delete form.dataset.dirty;
+        await HabitOS.saved();
     } catch (error) {
         alert(error.message);
     }
 }
 
-document.querySelectorAll('.task-resources').forEach(form => {
-    form.addEventListener('submit', event => {
-        event.preventDefault();
-        updateResources(form.action, new FormData(form));
-    });
+
+document.addEventListener('submit', event => {
+    const form = event.target.closest('.task-resources');
+    if (!form) return;
+    event.preventDefault();
+    updateResources(form.action, new FormData(form), form);
 });
-document.querySelectorAll('[data-remove-file]').forEach(button => {
-    button.addEventListener('click', () => {
-        if (confirm('Remove this file from the task?')) updateResources(button.dataset.removeFile);
-    });
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-file]');
+    if (button && confirm('Remove this file from the task?')) updateResources(button.dataset.removeFile);
+});
+
+document.addEventListener('input', event => {
+    const form = event.target.closest('.task-resources');
+    if (form) form.dataset.dirty = 'true';
 });

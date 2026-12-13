@@ -307,24 +307,15 @@
         if (lbl) lbl.classList.toggle('selected', cb.checked);
     }
 
-    function toggleHabit(id, cb) {
-        fetch(`/habits/complete/${id}`, { method: 'POST' })
-            .then(r => r.json())
-            .then(data => {
-                const card = document.getElementById(`hcard-${id}`);
-                const label = document.getElementById(`label-${id}`);
-                const textEl = label.querySelector('.cb-text');
-                if (data.status === 'completed') {
-                    card.classList.add('habit-done');
-                    textEl.textContent = 'Done!';
-                    triggerRipple(label);
-                } else {
-                    card.classList.remove('habit-done');
-                    textEl.textContent = 'Mark Done';
-                    cb.checked = false;
-                }
-            });
-    }
+    function toggleHabit(id, cb) { return HabitOS.toggleHabit(id, cb); }
+
+    document.querySelectorAll('#addHabitModal form, #editHabitModal form').forEach(form => {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Saving…';
+        });
+    });
 
     function triggerRipple(label) {
         const ripple = label.querySelector('.cb-ripple');
