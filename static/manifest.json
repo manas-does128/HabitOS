@@ -20,5 +20,10 @@
   ],
   "id": "/",
   "scope": "/",
-  "description": "Your habits, tasks and learning links in one place."
+  "description": "Your habits, tasks and learning links in one place.",
+  "prefer_related_applications": false,
+  "categories": [
+    "productivity",
+    "utilities"
+  ]
 }
