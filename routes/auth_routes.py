@@ -122,6 +122,8 @@ def resend_verification():
 
 @auth_bp.route("/logout")
 def logout():
+    from routes.push import disconnect
+    disconnect()
     session.clear()
     flash("You've been logged out.", "info")
     return redirect(url_for("auth.login"))
