@@ -112,6 +112,7 @@
                 <button class="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-right">
                     <div class="topbar-date" id="currentDate"></div>
+                    <button type="button" class="theme-toggle" id="enable-notifications" data-app="{{ push_app_id or '' }}">Reminders</button>
                     {{ theme_switch() }}
                 </div>
             </div>
@@ -124,7 +125,7 @@
     {% endif %}
 
     {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
-    <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p><button id="install-app" class="btn-secondary" hidden>Install app</button><button id="enable-notifications" class="btn-secondary">Enable reminders</button></details>
+    <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p><button id="install-app" class="btn-secondary" hidden>Install app</button></details>
     {% block extra_js %}{% endblock %}
     <script>
         // Update date
@@ -155,7 +156,7 @@
         }
     </script>
     <script src="{{ url_for('static', filename='js/install.js') }}" defer></script><script src="{{ url_for('static', filename='js/reminders.js') }}" defer></script>
-    {% if session.user_id %}<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>{% endif %}
+    {% if session.user_id and push_app_id %}<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>{% endif %}
 </body>
 
 </html>

@@ -51,6 +51,8 @@ def create_app():
     from routes.analytics_routes import analytics_bp
     from routes.profile_routes import profile_bp
 
+    from routes.push import push
+    app.register_blueprint(push)
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(habit_bp)

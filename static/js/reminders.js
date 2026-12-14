@@ -1,5 +1,54 @@
 /* HabitOS local reminders. Runs offline while the installed app/browser is active. */
 (() => {
+  const control = document.getElementById('enable-notifications');
+  if (!control) return;
+  if (control.dataset.app) {
+    control.textContent = 'Connecting…';
+    control.disabled = true;
+    const failed = () => {
+      control.disabled = false;
+      control.textContent = 'Retry reminders';
+      control.onclick = () => location.reload();
+    };
+    const timeout = setTimeout(failed, 15000);
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async sdk => {
+      try {
+        await sdk.init({
+          appId: control.dataset.app,
+          serviceWorkerPath: 'static/push/OneSignalSDKWorker.js',
+          serviceWorkerParam: {scope: '/static/push/'}
+        });
+        clearTimeout(timeout);
+        const sub = sdk.User.PushSubscription;
+        async function sync() {
+          if (!sub.optedIn || !sub.id) {
+            control.disabled = false;
+            control.textContent = 'Enable reminders';
+            control.onclick = async () => {
+              try {
+                await sub.optIn();
+                if (Notification.permission === 'denied') {
+                  alert('Allow notifications for HabitOS in your browser settings.');
+                } else await sync();
+              } catch { failed(); }
+            };
+            return;
+          }
+          const result = await fetch('/push/device', {
+            method:'POST', headers:{'Content-Type':'application/json','X-HabitOS':'push'},
+            body:JSON.stringify({id:sub.id,zone:Intl.DateTimeFormat().resolvedOptions().timeZone})
+          });
+          if (!result.ok || result.redirected || !(await result.json()).ok) throw Error();
+          control.textContent = 'Reminders on ✓';
+          control.disabled = true;
+        }
+        sub.addEventListener('change', () => sync().catch(failed));
+        await sync();
+      } catch { clearTimeout(timeout); failed(); }
+    });
+    return;
+  }
   const CHECK_MS = 15000;
   const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
   const habits = () => [...document.querySelectorAll('[data-reminder-time]')]
