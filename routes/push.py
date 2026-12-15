@@ -78,21 +78,22 @@ def dispatch():
         zone = ZoneInfo(device["zone"])
         for habit in db.habits.find({"user_id": device["owner"], "active": True,
                                      "reminder_time": {"$type": "string", "$ne": ""}},
-                                    {"days_of_week": 1, "reminder_time": 1}):
+                                    {"name": 1, "days_of_week": 1, "reminder_time": 1}):
             slot = due(habit, zone, now, device["since"])
             if not slot:
                 continue
             key = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{device['_id']}/{habit['_id']}/{slot}"))
             if db.push_receipts.find_one({"_id": key}):
                 continue
+            habit_name = (habit.get("name") or "Habit").strip()
             try:
                 response = requests.post("https://api.onesignal.com/notifications?c=push",
                     headers={"Authorization": "Key " + os.environ["ONESIGNAL_REST_API_KEY"]},
                     json={"app_id": os.environ["ONESIGNAL_APP_ID"],
                           "include_subscription_ids": [device["_id"]],
                           "idempotency_key": key, "ttl": 600,
-                          "headings": {"en": "HabitOS"},
-                          "contents": {"en": "Your scheduled habit is due. Tap to view it."},
+                          "headings": {"en": f"HabitOS · {habit_name}"},
+                          "contents": {"en": f"{habit_name} is due now. Tap to open HabitOS."},
                           "url": "https://habitos-1.onrender.com/habits"}, timeout=6)
                 response.raise_for_status()
                 if not response.json().get("id"):
