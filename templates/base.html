@@ -114,6 +114,7 @@
             <div class="topbar">
                 <button class="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-right">
+                    <button id="install-app" class="theme-toggle" type="button" hidden>Install app</button>
                     <div class="topbar-date" id="currentDate"></div>
                     <button type="button" class="theme-toggle" id="enable-notifications" data-app="{{ push_app_id or '' }}">Reminders</button>
                     {{ theme_switch() }}
@@ -123,12 +124,12 @@
         </main>
     </div>
     {% else %}
-    <div class="theme-toolbar">{{ theme_switch() }}</div>
+    <div class="theme-toolbar"><button id="install-app" class="theme-toggle" type="button" hidden>Install app</button>{{ theme_switch() }}</div>
     {% block auth_content %}{% endblock %}
     {% endif %}
 
     {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
-    <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p><button id="install-app" class="btn-secondary" hidden>Install app</button></details>
+    <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p></details>
     {% block extra_js %}{% endblock %}
     <script>
         // Update date
