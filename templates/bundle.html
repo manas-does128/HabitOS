@@ -70,8 +70,8 @@
           </form>
         </details>
       {% endif %}
-      {% if reviewer %}<a class="bundle-link" href="{{ url_for('bundle.upi_review') }}">Review UPI payments</a>{% endif %}
     {% endif %}
+    {% if reviewer %}<a class="bundle-button secondary" href="{{ url_for('bundle.upi_review') }}">Review UPI payments</a>{% endif %}
   </article>
 </section>
 {% endmacro %}
