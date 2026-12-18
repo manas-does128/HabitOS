@@ -3,7 +3,7 @@ const installButton = document.getElementById('install-app');
 const installed = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const updateInstallButton = () => {
   if (installed()) document.documentElement.classList.add('app-installed');
-  if (installButton) installButton.hidden = installed() || !installPrompt;
+  if (installButton) installButton.hidden = installed();
   document.querySelector('.install-help')?.toggleAttribute('hidden', installed());
 };
 window.addEventListener('beforeinstallprompt', event => {
@@ -12,7 +12,12 @@ window.addEventListener('beforeinstallprompt', event => {
   updateInstallButton();
 });
 installButton?.addEventListener('click', async () => {
-  if (!installPrompt || installed()) return;
+  if (installed()) return;
+  if (!installPrompt) {
+    const help = document.querySelector('.install-help');
+    if (help) { help.hidden = false; help.open = true; help.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+    return;
+  }
   const prompt = installPrompt;
   installPrompt = null;
   updateInstallButton();
