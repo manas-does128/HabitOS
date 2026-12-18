@@ -1,0 +1,1 @@
+(() => {const screen=document.getElementById('opening');if(!screen)return;const finish=()=>{screen.classList.add('is-done');window.setTimeout(()=>screen.remove(),650)};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}window.setTimeout(finish,1600);window.addEventListener('load',()=>window.setTimeout(finish,900),{once:true});})();
