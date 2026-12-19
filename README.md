@@ -1,26 +1,24 @@
-# HabitOS 🚀
+# HabitOS
 
-> Productivity platform for students and developers to manage habits, tasks, links and files in one place.
+HabitOS is a Flask and MongoDB productivity app for students and developers. Track habits, organize tasks, and review your progress in one dashboard.
 
-<p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Flask-Backend-black?logo=flask"/>
-  <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Status-Active_Development-success"/>
-</p>
+[Open HabitOS](https://habitos-1.onrender.com)
 
-## Table of Contents
-
+- [Features](#features)
 - [Preview](#preview)
-- [Live Demo](#live-demo)
-- [🚀 Features](#features)
-- [🛠 Tech Stack](#tech-stack)
-- [⚙️ Setup](#setup)
-- [📂 Project Structure](#project-structure)
-- [🗄 MongoDB Collections](#mongodb-collections)
-- [🔌 API Endpoints](#api-endpoints)
-- [Bundle checkout](#bundle-checkout)
+- [Install HabitOS](#install-habitos)
+- [Run locally](#run-locally)
+- [Developer reference](#developer-reference)
+- [Deployment options](#deployment-options)
 - [License](#license)
+
+## Features
+
+- **Habits:** Track streaks and completion rates, and view activity on a calendar heatmap.
+- **Tasks:** Organize work on a drag-and-drop board with saved links and file attachments.
+- **Analytics:** See weekly and monthly habit activity and task completions.
+- **Reminders:** Enable notifications in a supported browser. Receiving reminders after closing the app requires a configured OneSignal Web Push setup and a registered device.
+- **Profile:** View your stats and manage account settings.
 
 ## Preview
 
@@ -34,90 +32,61 @@
   <img src="Analytics.png" alt="Analytics dashboard" width="48%"/>
 </p>
 
-## Live Demo
+## Install HabitOS
 
-🔗 Demo: https://habitos-1.onrender.com
+Open the live app and select **Install app**. HabitOS opens the browser’s install prompt when available; otherwise it shows installation instructions. In browsers that report a successful installation, HabitOS remembers it and hides the install controls.
 
----
+## Run locally
 
-## 🚧 Project Status
-
-✅ Active Development  
-🚀 New features and improvements ongoing
-
-## Features
-
-- **Habit Tracker** — Daily habits with streaks, completion rates & calendar heatmap
-- **Tasks** — Drag-and-drop task management with saved links and file attachments (To do / Started / In progress / Done)
-- **Analytics** — Charts for weekly/monthly habit activity and task completions
-- **Profile Page** — Stats overview and account settings
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Backend | Flask (Python 3.10+) |
-| Database | MongoDB Atlas + PyMongo |
-| Auth | bcrypt + Flask Sessions |
-| Frontend | HTML5, CSS3, Vanilla JS |
-| Charts | Chart.js |
-
-## Setup
-
-### 1. Clone & Install
+**Requirements:** Python 3.10+ and a MongoDB instance.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/manas-does128/HabitOS.git
 cd HabitOS
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 2. Configure Environment
+Create a private `.env.local` in the project root:
 
-Set environment variables on the host or create a private `.env.local` for local development:
-
-```env
-MONGO_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/habitos?retryWrites=true&w=majority
-SECRET_KEY=your-super-secret-key
-FLASK_ENV=development
-FLASK_DEBUG=1
+```dotenv
+MONGO_URI=mongodb://localhost:27017/habitos
+SECRET_KEY=replace-with-a-long-random-secret
 ```
 
-**MongoDB Atlas setup:**
-1. Go to [mongodb.com/cloud/atlas](https://mongodb.com/cloud/atlas) and create a free cluster
-2. Create a database user
-3. Whitelist your IP (or use `0.0.0.0/0` for dev)
-4. Copy the connection string into `MONGO_URI`
-
-### 3. Run
+For MongoDB Atlas, use your Atlas connection string and allow your development IP in Atlas. Do not commit `.env.local`.
 
 ```bash
 python app.py
 ```
 
-Visit `http://localhost:5000`
+Open [localhost:5000](http://localhost:5000).
 
-## Project Structure
+## Developer reference
 
-```
-HabitOS/
-├── app.py                  # App factory
-├── requirements.txt
-├── .env                    # Environment config
-├── routes/                 # Flask blueprints
-│   ├── auth_routes.py
-│   ├── dashboard_routes.py
-│   ├── habit_routes.py
-│   ├── task_routes.py
-│   ├── analytics_routes.py
-│   └── profile_routes.py
-├── models/                 # MongoDB document schemas
-├── utils/                  # DB, auth, analytics helpers
-├── templates/              # Jinja2 HTML templates
-└── static/                 # CSS & JS assets
-```
+### Tech stack
 
-## MongoDB Collections
+| Layer | Technology |
+|-------|-----------|
+| Backend | Flask (Python 3.10+) |
+| Database | MongoDB Atlas + PyMongo |
+| Auth | Flask sessions; bcrypt (legacy) or Firebase Authentication |
+| Frontend | HTML5, CSS3, Vanilla JS |
+| Charts | Chart.js |
+
+### Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `app.py` | Flask application setup and blueprint registration |
+| `routes/` | App features, authentication, and reminder endpoints |
+| `utils/` | Database, authentication, and feature helpers |
+| `templates/` | Jinja templates |
+| `static/` | Styles, scripts, and install assets |
+| `tests/` | Automated tests |
+
+### MongoDB collections
 
 | Collection | Purpose |
 |-----------|---------|
@@ -125,7 +94,7 @@ HabitOS/
 | `habits` | Habit definitions + completion dates |
 | `tasks` | Kanban tasks |
 
-## API Endpoints
+### API endpoints
 
 | Method | Route | Description |
 |--------|-------|-------------|
@@ -134,9 +103,11 @@ HabitOS/
 | POST | `/tasks/update/<id>` | Update task status (drag-drop) |
 | GET | `/analytics/data` | Analytics data JSON |
 
-## Bundle checkout
+## Deployment options
 
-See [merchant setup](BUNDLE.md) for Razorpay, PayPal and private PDF delivery.
+### Bundle checkout
+
+See [merchant setup](BUNDLE.md) for Razorpay, PayPal, and private PDF delivery.
 
 ### Public email verification without a custom mail domain
 
@@ -172,4 +143,4 @@ acceptance check.
 
 ## License
 
-MIT (as stated in the original README). This repository does not currently include a separate license file.
+The README identifies the license as MIT. The repository does not currently include a separate license file.
