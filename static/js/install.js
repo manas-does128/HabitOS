@@ -1,13 +1,22 @@
 let installPrompt;
+let installationKnown = false;
+try { installationKnown = localStorage.getItem('habitos-installed') === 'yes'; } catch (_) {}
+const rememberInstallation = () => {
+  installationKnown = true;
+  try { localStorage.setItem('habitos-installed', 'yes'); } catch (_) {}
+};
 const installButton = document.getElementById('install-app');
-const installed = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const installed = () => installationKnown || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const updateInstallButton = () => {
-  if (installed()) document.documentElement.classList.add('app-installed');
+  if (installed()) { rememberInstallation(); document.documentElement.classList.add('app-installed'); }
   if (installButton) installButton.hidden = installed();
   document.querySelector('.install-help')?.toggleAttribute('hidden', installed());
 };
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
+  installationKnown = false;
+  try { localStorage.removeItem('habitos-installed'); } catch (_) {}
+  document.documentElement.classList.remove('app-installed');
   installPrompt = event;
   updateInstallButton();
 });
@@ -26,6 +35,7 @@ installButton?.addEventListener('click', async () => {
   updateInstallButton();
 });
 window.addEventListener('appinstalled', () => {
+  rememberInstallation();
   installPrompt = null;
   document.documentElement.classList.add('app-installed');
   updateInstallButton();
