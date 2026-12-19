@@ -9,31 +9,32 @@
   <img src="https://img.shields.io/badge/Status-Active_Development-success"/>
 </p>
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [📸 Preview](#-preview)
-- [🌐 Live Demo](#-live-demo)
+- [Preview](#preview)
+- [Live Demo](#live-demo)
 - [🚀 Features](#features)
 - [🛠 Tech Stack](#tech-stack)
 - [⚙️ Setup](#setup)
 - [📂 Project Structure](#project-structure)
 - [🗄 MongoDB Collections](#mongodb-collections)
 - [🔌 API Endpoints](#api-endpoints)
-- [📜 License](#license)
-## 📸 Preview
+- [Bundle checkout](#bundle-checkout)
+- [License](#license)
 
-## 📸 Preview
+## Preview
 
 <p align="center">
-  <img src="Dashboard.png" width="48%"/>
-  <img src="Habits.png" width="48%"/>
+  <img src="Dashboard.png" alt="Dashboard" width="48%"/>
+  <img src="Habits.png" alt="Habit tracker" width="48%"/>
 </p>
 
 <p align="center">
-  <img src="Tasks.png" width="48%"/>
-  <img src="Analytics.png" width="48%"/>
+  <img src="Tasks.png" alt="Tasks board" width="48%"/>
+  <img src="Analytics.png" alt="Analytics dashboard" width="48%"/>
 </p>
-## 🌐 Live Demo
+
+## Live Demo
 
 🔗 Demo: https://habitos-1.onrender.com
 
@@ -43,6 +44,7 @@
 
 ✅ Active Development  
 🚀 New features and improvements ongoing
+
 ## Features
 
 - **Habit Tracker** — Daily habits with streaks, completion rates & calendar heatmap
@@ -132,22 +134,6 @@ HabitOS/
 | POST | `/tasks/update/<id>` | Update task status (drag-drop) |
 | GET | `/analytics/data` | Analytics data JSON |
 
-## License
-## 📸 Preview
-
-### Dashboard
-![Dashboard](Dashboard.png)
-
-### Habit Tracker
-![Habits](Habits.png)
-
-### Tasks
-![Tasks](Tasks.png)
-
-### Analytics
-![Analytics](Analytics.png)
-MIT
-
 ## Bundle checkout
 
 See [merchant setup](BUNDLE.md) for Razorpay, PayPal and private PDF delivery.
@@ -183,3 +169,7 @@ Run auth regression checks without production credentials:
 cover verified/unverified access, existing data retention, migration, reset/retry,
 CSRF, rate limits and provider outages. A real inbox verification remains a deployment
 acceptance check.
+
+## License
+
+MIT (as stated in the original README). This repository does not currently include a separate license file.
