@@ -82,9 +82,32 @@
     </div>
 </div>
 
-<!-- ── Today's Habits + Recent Tasks ── -->
+<details class="widget-settings"><summary>Customize widgets</summary>
+<label><input type="checkbox" data-toggle-widget="habits" checked> Today's Habits</label>
+<label><input type="checkbox" data-toggle-widget="tasks" checked> Today's Tasks</label>
+</details>
+<style> .widget-settings{margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:12px}.widget-settings summary{cursor:pointer}.widget-settings label{display:inline-flex;gap:6px;margin:10px} html.hide-habits [data-today-widget="habits"],html.hide-tasks [data-today-widget="tasks"]{display:none!important}</style>
+<script>
+(() => {
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem('habitos-today-widgets') || '{}') || {}; } catch (_) {}
+  function apply() {
+    document.querySelectorAll('[data-toggle-widget]').forEach(input => {
+      const key = input.dataset.toggleWidget;
+      input.checked = prefs[key] !== false;
+      document.documentElement.classList.toggle('hide-' + key, !input.checked);
+      input.addEventListener('change', () => {
+        prefs[key] = input.checked;
+        document.documentElement.classList.toggle('hide-' + key, !input.checked);
+        try { localStorage.setItem('habitos-today-widgets', JSON.stringify(prefs)); } catch (_) {}
+      });
+    });
+  }
+  apply();
+})();
+</script>
 <div class="content-row">
-    <div class="content-card">
+    <div class="content-card" data-today-widget="habits">
         <div class="content-card-header">
             <h3>Today's Habits</h3>
             <a href="{{ url_for('habits.index') }}" class="see-all">See all →</a>
@@ -117,14 +140,14 @@
         {% endif %}
     </div>
 
-    <div class="content-card">
+    <div class="content-card" data-today-widget="tasks">
         <div class="content-card-header">
-            <h3>Recent Tasks</h3>
+            <h3>Today's Tasks</h3>
             <a href="{{ url_for('tasks.index') }}" class="see-all">See all →</a>
         </div>
-        {% if tasks %}
+        {% if today_tasks %}
         <div class="task-list">
-            {% for task in tasks %}
+            {% for task in today_tasks %}
             <div class="task-item priority-{{ task.priority }}">
                 <div class="task-priority-dot"></div>
                 <div class="task-info">
@@ -137,7 +160,7 @@
         </div>
         {% else %}
         <div class="empty-state">
-            <p>No tasks yet.</p>
+            <p>No tasks due today.</p>
             <a href="{{ url_for('tasks.index') }}" class="btn-primary btn-sm">Add Tasks</a>
         </div>
         {% endif %}
