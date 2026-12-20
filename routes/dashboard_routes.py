@@ -43,6 +43,9 @@ def index():
     tasks_todo  = db.tasks.count_documents({"user_id": uid, "status": {"$in": ["todo","started","in_progress"]}})
     tasks_done  = db.tasks.count_documents({"user_id": uid, "status": "done"})
 
+    today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_tasks = list(db.tasks.find({"user_id": uid, "due_date": {"$gte": today, "$lt": today + timedelta(days=1)}}, {"attachments.data": 0}).sort("created_at", -1))
+
     habit_chart = get_habit_chart_data(session["user_id"])
 
     return render_template("dashboard.html",
@@ -52,6 +55,7 @@ def index():
         habits_done_today=habits_done_today,
         current_streak=current_streak,
         tasks=tasks,
+        today_tasks=today_tasks,
         tasks_todo=tasks_todo,
         tasks_done=tasks_done,
         habit_chart=habit_chart,
