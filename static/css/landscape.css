@@ -1,6 +1,5 @@
 /* The landscape is decorative. Progress and controls stay in the document. */
 :root {
-  --scene:url('../art/dusk.webp');
   --gold:#e8bf80;
   --rail:#101a1b;
   --bg-primary:#151f20;
@@ -12,7 +11,6 @@
   --text-muted:#afbfba;
 }
 html[data-theme=light] {
-  --scene:url('../art/dawn.webp');
   --gold:#90602f;
   --rail:#efeee6;
   --bg-primary:#f9f8f3;
@@ -29,11 +27,70 @@ body .main-content .panorama {
   background:#102c28;
   color:#fff9eb;
 }
-.panorama::before,.auth-page::before,.bundle-card::before {
-  content:"";background:var(--scene) 74% 42% /cover no-repeat;
+/* Percentages are relative to the visible sky, independent of the terrain crop. */
+.day-sky {
+  --east:12%;
+  --west:88%;
+  --x:calc(var(--east) + (var(--west) - var(--east)) * var(--travel,.5));
+  --y:calc(38% - 19% * var(--altitude,1));
+  --size:40px;
+  --glow:#ffed9eb3;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  pointer-events:none;
+  background:
+    var(--shade,linear-gradient(transparent,transparent)),
+    radial-gradient(circle at var(--x) var(--y),var(--glow),transparent calc(var(--size) * 3.4)),
+    linear-gradient(var(--zenith,#3288bc),var(--horizon,#c3e8eb) 53%,#b8c5b9);
 }
-.panorama::before {
-  position:absolute; inset:0; z-index:-1;
+.day-sky::before,.day-sky::after,.panorama::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+}
+.day-sky::before {
+  background:url('../art/stars.png') center top / 440px 212px;
+  opacity:var(--stars,0);
+}
+.day-sky span {
+  position:absolute;
+  top:var(--y);
+  left:var(--x);
+  width:var(--size);
+  height:var(--size);
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:linear-gradient(#fffef1,#ffedaa);
+  box-shadow:0 0 22px #ffdc8caa,0 0 55px #ffbe6866;
+}
+.day-sky[data-orb=moon] {--glow:#a6ccff50}
+.day-sky[data-orb=moon] span {
+  background:url('../art/moon.svg') center / contain no-repeat;
+  box-shadow:none;
+  filter:drop-shadow(0 0 9px #b6dcff99);
+}
+.day-sky::after {
+  background:url('../art/ridges.webp') 63% bottom / max(100%,610px) 100% no-repeat;
+  filter:hue-rotate(calc(28deg * var(--stars,0))) brightness(calc(1 - .41 * var(--stars,0)));
+}
+.day-sky[data-orb=sun]::before {
+  opacity:.75;
+  background:url('../art/swifts.svg') no-repeat 67% 27% / clamp(52px,7vw,102px) auto;
+}
+.panorama .day-sky {
+  position:absolute;inset:0;z-index:-2;
+  --shade:linear-gradient(90deg,#071d22f2,#0a2029c9 16%,transparent 42%);
+  --east:max(29%,236px);
+  --west:89%;
+  --size:clamp(32px,3vw,46px);
+}
+.compact-header .day-sky {
+  --east:max(34%,276px);
+  --size:clamp(48px,4.5vw,66px);
+}
+:is(.module-habits,.module-tasks) .day-sky {--west:min(83%,100% - 210px)}
+.panorama::after {
+  z-index:-1;
+  background:linear-gradient(32deg,#071d22ad,transparent 39%);
 }
 body .main-content .compact-header.panorama {
   min-height:clamp(202px,18vw,252px);margin-bottom:0;
@@ -86,14 +143,14 @@ body .panorama .btn-primary {background:#fff9eb;color:#16382e;border-radius:8px;
 .sidebar .sidebar-brand {gap:10px}
 .sidebar .nav-item.active {background:var(--plot);color:var(--bg-primary)}
 body .auth-page {display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
-.auth-page::before {background-position:73% center;margin:0 0 24px 24px;border-radius:16px}
+.auth-page .day-sky {--size:clamp(64px,7vw,104px);margin:0 0 24px 24px;border-radius:16px}
 body .auth-container {align-self:center;justify-self:center;max-width:460px}
 body .auth-card {background:none;border:0;padding:12px}
 body .auth-brand {display:flex;align-items:center;gap:12px;text-align:left;margin:0 12px 20px}
 body .auth-brand .auth-logo {margin:0;width:46px;height:46px}
 body .auth-brand h1 {margin:0}
 body .bundle-card {overflow:hidden;--gutter:clamp(20px,4vw,48px);padding:var(--gutter)}
-.bundle-card::before {display:block;height:150px;margin:calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 26px}
+.bundle-card .day-sky {display:block;height:150px;margin:calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 26px}
 @media(max-width:1050px) {
   .main-content>.stats-grid .stat-info {display:grid;gap:4px}
   .main-content>.stats-grid .stat-card {padding:0 16px}
@@ -107,8 +164,8 @@ body .bundle-card {overflow:hidden;--gutter:clamp(20px,4vw,48px);padding:var(--g
   .date-line {font-size:10px;letter-spacing:.12em}
   .daily-progress {font-size:12px;gap:10px}
   .daily-progress progress {width:72px}
-  .panorama::before {background-position:73% center}
-  .panorama::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071d22b8,transparent 74%),linear-gradient(0deg,#0b211e80,transparent 45%)}
+  .panorama .day-sky {--size:30px}
+  .compact-header .day-sky {--size:44px}
   .main-content>.stats-grid {padding-block:14px;border-radius:0 0 12px 12px}
   .main-content>.stats-grid .stat-card {padding:0 10px}
   .main-content>.stats-grid .stat-value {font-size:26px}
@@ -117,8 +174,20 @@ body .bundle-card {overflow:hidden;--gutter:clamp(20px,4vw,48px);padding:var(--g
   .main-content .content-card-header h3 {font-size:24px}
   .main-content .chart-card {padding:16px}
   body .auth-page {display:block}
-  .auth-page::before {display:block;height:clamp(110px,18vh,170px);margin:0 16px 6px;background-position:73% center}
+  .auth-page .day-sky {--size:34px;height:clamp(110px,18vh,170px);margin:0 16px 6px}
   body .auth-container {margin:auto}
+}
+@media(max-width:620px), (min-width:769px) and (max-width:930px) {
+  /* Keep the whole path above the title and buttons on narrow screens. */
+  body .main-content .panorama {min-height:132px;padding-block:68px 16px}
+  body .main-content .compact-header.panorama {min-height:204px;padding-block:90px 17px}
+  body .main-content .compact-header .page-title {font-size:52px;margin:3px 0 11px}
+  .main-content .panorama .day-sky {
+    --east:13%;--west:87%;--y:calc(32% - 13% * var(--altitude,1));
+    --shade:linear-gradient(25deg,#071d22d9,transparent 52%);
+  }
+  .panorama .date-line {text-shadow:0 1px 4px #071d22}
+  .panorama::after {background:linear-gradient(0deg,#071d2280,#071d227d 50%,transparent 63%)}
 }
 @media(max-width:380px) {
   body .main-content .panorama {padding-inline:14px}
@@ -126,7 +195,7 @@ body .bundle-card {overflow:hidden;--gutter:clamp(20px,4vw,48px);padding:var(--g
   .main-content>.stats-grid .stat-card {padding-inline:7px}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .panorama::before {animation:reveal-ridge .85s cubic-bezier(.2,.7,.3,1)}
+  .panorama .day-sky {animation:reveal-ridge .85s cubic-bezier(.2,.7,.3,1)}
   .daily-progress progress::-webkit-progress-value {animation:fill-day .4s ease-out}
   @keyframes reveal-ridge {from{transform:scale(1.035)}to{transform:scale(1)}}
   @keyframes fill-day {from{transform:scaleX(.15);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
