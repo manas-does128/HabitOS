@@ -47,6 +47,8 @@
             sessionStorage.setItem('habitos-arrived','1');
         } catch (_) {}
     </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
+    <script defer src="{{ url_for('static', filename='js/practice.js') }}"></script>
 </head>
 
 {% macro theme_switch() %}
@@ -55,7 +57,7 @@
     <span class="to-dark"><span aria-hidden="true">☾</span> Dark mode</span>
 </button>
 {% endmacro %}
-<body>
+<body data-lesson="{{ request.endpoint }}">
     <div class="opening" id="opening" aria-hidden="true"><div class="opening-glow"></div><img src="{{ url_for('static', filename='icons/icon-512.png', v=2) }}" alt=""><span>HabitOS</span></div>
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
