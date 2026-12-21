@@ -48,6 +48,9 @@ def device():
 
 
 def disconnect():
+    widget = session.pop("widget_id", None)
+    if widget and session.get("user_id"):
+        get_db().widget_devices.delete_one({"_id": widget, "owner": ObjectId(session["user_id"])})
     sid = session.pop("push_id", None)
     if sid and session.get("user_id"):
         get_db().push_devices.delete_one({"_id": sid, "owner": ObjectId(session["user_id"])})
@@ -106,3 +109,56 @@ def dispatch():
             sent += 1
     db.push_receipts.delete_many({"at": {"$lt": now - timedelta(days=2)}})
     return {"sent": sent, "failed": failed}, 503 if failed else 200
+
+
+@push.post("/push/widget")
+@login_required
+def widget_device():
+    if not configured() or request.headers.get("X-HabitOS") != "widget":
+        abort(403)
+    try:
+        sid = str(uuid.UUID(request.get_json()["id"]))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        abort(400)
+    owner = ObjectId(session["user_id"])
+    devices = get_db().widget_devices
+    previous = session.get("widget_id")
+    if previous and previous != sid:
+        devices.delete_one({"_id": previous, "owner": owner})
+    devices.update_one({"_id": sid}, {"$set": {
+        "owner": owner, "seen": datetime.now(timezone.utc)}}, upsert=True)
+    session["widget_id"] = sid
+    return {"ok": True}
+
+
+def _notify_widgets(db, owner):
+    import logging
+    try:
+        ids = [row["_id"] for row in db.widget_devices.find({
+            "owner": owner, "seen": {"$gte": datetime.now(timezone.utc) - timedelta(days=30)}
+        }, {"_id": 1}).limit(20)]
+        if ids:
+            result = requests.post("https://api.onesignal.com/notifications?c=push",
+                headers={"Authorization": "Key " + os.environ["ONESIGNAL_REST_API_KEY"]},
+                json={"app_id": os.environ["ONESIGNAL_APP_ID"], "isAndroid": True,
+                      "include_subscription_ids": ids, "ttl": 300, "priority": 5,
+                      "collapse_id": "habitos-widget", "data": {"type": "widget_refresh"},
+                      "contents": {"en": "Refreshing HabitOS widgets"}}, timeout=5)
+            result.raise_for_status()
+            if not result.json().get("id"):
+                logging.warning("Widget push had no recipients")
+    except Exception:
+        logging.warning("Widget push unavailable")
+
+
+@push.after_app_request
+def widget_changes(response):
+    if (request.method == "POST" and request.blueprint in ("habits", "tasks")
+            and 200 <= response.status_code < 400 and session.get("user_id") and configured()):
+        from threading import Thread
+        try:
+            Thread(target=_notify_widgets, args=(get_db(), ObjectId(session["user_id"])),
+                   daemon=True).start()
+        except Exception:
+            pass
+    return response
