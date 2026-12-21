@@ -3,15 +3,6 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 <style>
-    .habits-grid .habit-card { animation: habitCardArrive .42s cubic-bezier(.2,.75,.25,1) both; }
-    .habits-grid .habit-card:nth-child(2) { animation-delay: .05s; }
-    .habits-grid .habit-card:nth-child(3) { animation-delay: .1s; }
-    .habits-grid .habit-card:nth-child(4) { animation-delay: .15s; }
-    @keyframes habitCardArrive { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @media (prefers-reduced-motion: reduce) {
-        .habits-grid .habit-card { animation: none; }
-        .habit-card { transition: none; }
-    }
     .habit-resource-link { display: inline-flex; margin: 0 0 12px; color: var(--link-color); font-size: 12px; text-decoration: none; }
     .habit-resource-link:hover { color: var(--text-strong); text-decoration: underline; }
     /* ── Weekday picker ─────────────────────────────── */
@@ -81,15 +72,16 @@
 {% endblock %}
 {% block content %}
 <div class="module-view module-habits">
-{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
+
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Habit Tracker</h1>
-        <p class="page-subtitle">Build consistent routines, one day at a time</p>
+        <h1 class="page-title">Habits</h1>
+
     </div>
     <button class="btn-primary" onclick="showModal('addHabitModal')">+ New Habit</button>
 </div>
+
 
 <div class="stats-grid module-stats">
     <div class="stat-card">
@@ -124,15 +116,16 @@
     <div class="habit-card {% if habit.completed_today %}habit-done{% endif %}" id="hcard-{{ habit._id }}" data-reminder-time="{{ habit.get("reminder_time", "") }}" data-habit-name="{{ habit.name|e }}">
         <div class="habit-card-top">
             <div class="habit-color-bar" style="background:{{ habit.color }}"></div>
+            <div class="habit-category-tag">{{ habit.category }}</div>
             <div class="habit-card-actions">
                 <button
                     onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }}, {{ habit.get("reminder_time", "")|tojson }})'
-                    class="icon-btn">✎</button>
-                <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger">✕</button>
+                    class="icon-btn" aria-label="Edit {{ habit.name }}">✎</button>
+                <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger" aria-label="Delete {{ habit.name }}">✕</button>
             </div>
         </div>
         <div class="habit-card-body">
-            <div class="habit-category-tag">{{ habit.category }}</div>
+
             <h3 class="habit-card-name">{{ habit.name }}</h3>
             <!-- Day chips -->
             <div class="habit-days-badge">
@@ -153,12 +146,12 @@
                     <div class="progress-fill" style="width:{{ habit.completion_rate }}%;background:{{ habit.color }}">
                     </div>
                 </div>
-                <span class="progress-text">{{ habit.completion_rate }}%</span>
+                <span class="progress-text" title="Completion over the past 30 days">{{ habit.completion_rate }}%</span>
             </div>
             <div class="habit-card-footer">
                 <div class="habit-streak">
-                    <span>🔥</span>
-                    <span>{{ habit.streak }} day streak</span>
+
+                    <span>{{ habit.streak }}-day streak</span>
                 </div>
                 <label class="habit-cb-label" id="label-{{ habit._id }}">
                     <input type="checkbox" class="habit-cb-input" id="cb-{{ habit._id }}" {% if habit.completed_today
@@ -169,7 +162,7 @@
                         </svg>
                         <span class="cb-ripple"></span>
                     </span>
-                    <span class="cb-text">{% if habit.completed_today %}Done!{% else %}Mark Done{% endif %}</span>
+                    <span class="cb-text">{% if habit.completed_today %}Done{% else %}Mark done{% endif %}</span>
                 </label>
             </div>
         </div>
@@ -186,6 +179,7 @@
 {% endif %}
 
 <!-- ── Add Habit Modal ── -->
+{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
 <div class="modal-overlay" id="addHabitModal">
     <div class="modal">
         <div class="modal-header">

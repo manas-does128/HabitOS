@@ -1,43 +1,3 @@
-/* ===== HabitOS Dashboard JS ===== */
-
-// Animate stat values on load
-document.addEventListener('DOMContentLoaded', () => {
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animateStatValues();
-  if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) addCardHoverEffects();
-});
-
-function animateStatValues() {
-  document.querySelectorAll('.stat-value').forEach(el => {
-    const raw = el.textContent.trim();
-    // Only animate pure numbers
-    if (/^\d+$/.test(raw)) {
-      const target = parseInt(raw);
-      let current = 0;
-      const step = Math.max(1, Math.floor(target / 40));
-      const timer = setInterval(() => {
-        current = Math.min(current + step, target);
-        el.textContent = current;
-        if (current >= target) clearInterval(timer);
-      }, 20);
-    }
-  });
-}
-
-function addCardHoverEffects() {
-  document.querySelectorAll('.stat-card:not([data-tilt])').forEach(card => {
-    card.dataset.tilt = 'true';
-    card.addEventListener('mousemove', e => {
-      const rect = card.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width - 0.5) * 8;
-      const y = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
-      card.style.transform = `perspective(600px) rotateX(${-y}deg) rotateY(${x}deg) translateY(-2px)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
-  });
-}
-
 // Global modal helpers (shared across pages)
 function showModal(id) {
   const el = document.getElementById(id);
@@ -94,7 +54,7 @@ window.HabitOS = (() => {
                 current.replaceWith(next);
             }
         });
-        if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) addCardHoverEffects();
+
         const chartData = page.getElementById('dashboardChartData');
         const chart = window.Chart && Chart.getChart('habitChart');
         if (chartData && chart) {
@@ -140,7 +100,7 @@ window.HabitOS = (() => {
             if (card) {
                 card.classList.toggle(card.classList.contains('habit-card') ? 'habit-done' : 'completed', checkbox.checked);
                 const label = card.querySelector('.cb-text');
-                if (label) label.textContent = checkbox.checked ? 'Done!' : 'Mark Done';
+                if (label) label.textContent = checkbox.checked ? 'Done' : 'Mark done';
                 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
                     card.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}], {duration:260});
                 }

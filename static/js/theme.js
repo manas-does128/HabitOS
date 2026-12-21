@@ -14,7 +14,7 @@
         if (document.documentElement.dataset.theme === theme) return;
         document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]').content =
-            theme === 'light' ? '#f5f6f3' : '#080808';
+            theme === 'light' ? '#faf9f5' : '#181b19';
         window.dispatchEvent(new Event('habitos:themechange'));
     }
 

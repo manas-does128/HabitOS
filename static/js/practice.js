@@ -44,9 +44,12 @@
   const launch = document.createElement('button');
   launch.type = 'button';
   launch.className = 'lesson-start';
-  launch.textContent = '▷  Try a quick demo';
+  launch.textContent = 'Guide';
   launch.setAttribute('aria-haspopup','dialog');
-  heading.after(launch);
+  launch.setAttribute('aria-label', 'Try a quick demo: ' + name);
+  const tools = document.querySelector('.topbar-right');
+  if (tools) tools.prepend(launch);
+  else heading.after(launch);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'lesson';

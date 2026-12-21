@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png', v=2) }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <meta name="theme-color" content="#080808">
-    <script src="{{ url_for('static', filename='js/theme.js', v=4) }}"></script>
+    <script src="{{ url_for('static', filename='js/theme.js', v=6) }}"></script>
     <meta charset="UTF-8">
     <meta name="p:domain_verify" content="dc1aa5f2d82da9f562618b59ecbacc85"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -26,13 +26,8 @@
         gtag('config', {{ ga_measurement_id | tojson }});
     </script>
     {% endif %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/opening.css', v=2) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/opening.css', v=3) }}">
     {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
     {% if request.blueprint in ('dashboard','analytics') %}
@@ -40,7 +35,7 @@
     <script src="{{ url_for('static', filename='js/charts.js', v=4) }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css', v=1) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css', v=6) }}">
     <script>
         try {
             if (sessionStorage.getItem('habitos-arrived')) document.documentElement.classList.add('returning');
@@ -48,17 +43,17 @@
         } catch (_) {}
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
-    <script defer src="{{ url_for('static', filename='js/practice.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/practice.js', v=6) }}"></script>
 </head>
 
 {% macro theme_switch() %}
 <button class="theme-toggle" type="button" data-switch-theme>
-    <span class="to-light"><span aria-hidden="true">☀</span> Light mode</span>
-    <span class="to-dark"><span aria-hidden="true">☾</span> Dark mode</span>
+    <span class="to-light"><span aria-hidden="true">☀</span><span class="mode-copy"> Light mode</span></span>
+    <span class="to-dark"><span aria-hidden="true">☾</span><span class="mode-copy"> Dark mode</span></span>
 </button>
 {% endmacro %}
 <body data-lesson="{{ request.endpoint }}">
-    <div class="opening" id="opening" aria-hidden="true"><div class="opening-glow"></div><img src="{{ url_for('static', filename='icons/icon-512.png', v=2) }}" alt=""><span>HabitOS</span></div>
+    <div class="opening" id="opening" aria-hidden="true"><img src="{{ url_for('static', filename='icons/icon-512.png', v=2) }}" alt=""><span>HabitOS</span></div>
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
     <div class="flash-container">
@@ -80,40 +75,27 @@
                 <div class="brand-icon" aria-hidden="true"><img src="{{ url_for('static', filename='icons/icon-192.png', v=2) }}" alt=""></div>
                 <span class="brand-text">HabitOS</span>
             </div>
+            {% set sections = [
+              ('dashboard','Today','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'),
+              ('habits','Habits','M21 12a9 9 0 1 1-9-9 M8 11l4 4 9-11'),
+              ('tasks','Tasks','M9 6h12 M9 12h12 M9 18h12 M3 6h1 M3 12h1 M3 18h1'),
+              ('analytics','Analytics','M4 20V11 M12 20V4 M20 20V8'),
+              ('profile','Profile','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0')] %}
             <nav class="sidebar-nav">
-                <a href="{{ url_for('dashboard.index') }}"
-                    class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
-                    <span class="nav-icon">⬡</span>
-                    <span>Dashboard</span>
+                {% for module,label,path in sections %}
+                <a href="{{ url_for(module ~ '.index') }}" class="nav-item{% if request.blueprint == module %} active{% endif %}" {% if request.blueprint == module %}aria-current="page"{% endif %}>
+                    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="{{ path }}"/></svg>
+                    {{ label }}
                 </a>
-                <a href="{{ url_for('habits.index') }}"
-                    class="nav-item {% if request.endpoint == 'habits.index' %}active{% endif %}">
-                    <span class="nav-icon">◈</span>
-                    <span>Habits</span>
-                </a>
-                <a href="{{ url_for('tasks.index') }}"
-                    class="nav-item {% if request.endpoint == 'tasks.index' %}active{% endif %}">
-                    <span class="nav-icon">▦</span>
-                    <span>Tasks</span>
-                </a>
-                <a href="{{ url_for('analytics.index') }}"
-                    class="nav-item {% if request.endpoint == 'analytics.index' %}active{% endif %}">
-                    <span class="nav-icon">◐</span>
-                    <span>Analytics</span>
-                </a>
-                <a href="{{ url_for('profile.index') }}"
-                    class="nav-item {% if request.endpoint == 'profile.index' %}active{% endif %}">
-                    <span class="nav-icon">◯</span>
-                    <span>Profile</span>
-                </a>
-                <a href="{{ url_for('bundle.offer') }}" class="nav-item"><span class="nav-icon">◇</span><span>Upgrade &amp; Kit</span></a>
+                {% endfor %}
+                <a href="{{ url_for('bundle.offer') }}" class="nav-item upgrade-link">Upgrade ↗</a>
             </nav>
             <div class="sidebar-footer">
                 <div class="user-info">
                     <div class="user-avatar">{{ session.username[0]|upper }}</div>
                     <span class="user-name">{{ session.username }}</span>
                 </div>
-                <a href="{{ url_for('auth.logout') }}" class="logout-btn">⏻</a>
+                <a href="{{ url_for('auth.logout') }}" class="logout-btn" aria-label="Sign out">⏻</a>
             </div>
         </aside>
 
@@ -124,7 +106,7 @@
                 <button class="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-right">
                     <button id="install-app" class="theme-toggle" type="button" hidden>Install app</button>
-                    <div class="topbar-date" id="currentDate"></div>
+
                     <button type="button" class="theme-toggle" id="enable-notifications" data-app="{{ push_app_id or '' }}">Reminders</button>
                     {{ theme_switch() }}
                 </div>
@@ -132,12 +114,7 @@
             {% block content %}{% endblock %}
         </main>
         <nav class="mobile-dock" aria-label="Quick navigation">
-            {% for module,label,path in [
-              ('dashboard','Today','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'),
-              ('habits','Habits','M21 12a9 9 0 1 1-9-9 M8 11l4 4 9-11'),
-              ('tasks','Tasks','M9 6h12 M9 12h12 M9 18h12 M3 6h1 M3 12h1 M3 18h1'),
-              ('analytics','Analytics','M4 20V11 M12 20V4 M20 20V8'),
-              ('profile','Profile','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0')] %}
+            {% for module,label,path in sections %}
             <a href="{{ url_for(module ~ '.index') }}" {% if request.blueprint == module %}aria-current="page"{% endif %}>
                 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="{{ path }}"/></svg>{{ label }}
             </a>
@@ -149,7 +126,7 @@
     {% block auth_content %}{% endblock %}
     {% endif %}
 
-    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=3) }}"></script>{% endif %}
+    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=6) }}"></script>{% endif %}
     <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p></details>
     {% block extra_js %}{% endblock %}
     <script>
@@ -181,7 +158,7 @@
         }
     </script>
     <script src="{{ url_for('static', filename='js/install.js') }}" defer></script><script src="{{ url_for('static', filename='js/reminders.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/opening.js', v=2) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/opening.js', v=3) }}" defer></script>
     {% if session.user_id and push_app_id %}<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>{% endif %}
 </body>
 

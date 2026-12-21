@@ -1,1 +1,11 @@
-.opening{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:1.2rem;background:#080808;color:white;overflow:hidden;transition:opacity .55s ease,visibility .55s ease}.opening[hidden]{display:none}.opening::before,.opening::after{content:"";position:absolute;inset:-40%;border:1px solid rgba(255,255,255,.12);border-radius:50%;animation:opening-orbit 2.4s ease-out both}.opening::after{inset:-15%;animation-delay:.2s}.opening-glow{position:absolute;inset:20%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 65%);animation:opening-pulse 1.6s ease-out both}.opening img{position:relative;width:min(48vw,220px);aspect-ratio:1;object-fit:contain;border-radius:24%;box-shadow:0 30px 90px rgba(255,255,255,.15);animation:opening-arrive 1.15s cubic-bezier(.16,1,.3,1) both}.opening span{position:relative;font:800 clamp(1.5rem,5vw,2.7rem) Syne,sans-serif;letter-spacing:.08em;animation:opening-arrive 1.3s .12s cubic-bezier(.16,1,.3,1) both}.opening.is-done{opacity:0;visibility:hidden;pointer-events:none}@keyframes opening-arrive{from{opacity:0;transform:translateY(28px) scale(.72) rotate(-8deg);filter:blur(12px)}to{opacity:1;transform:none;filter:blur(0)}}@keyframes opening-orbit{from{opacity:0;transform:scale(.6) rotate(-30deg)}to{opacity:1;transform:scale(1.2) rotate(25deg)}}@keyframes opening-pulse{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1.5)}}@media(prefers-reduced-motion:reduce){.opening,.opening *{animation:none!important;transition:none!important}}
+.opening {
+  position:fixed; inset:0; z-index:9999; pointer-events:none;
+  display:grid; place-content:center; justify-items:center; gap:14px;
+  background:var(--bg-primary); color:var(--text-primary);
+  transition:opacity .18s ease; animation:dismiss .2s 1s forwards;
+}
+.opening img {width:72px; height:72px; border-radius:14px}
+.opening span {font:normal 32px var(--display);letter-spacing:-.04em}
+.opening.is-done {opacity:0}
+@keyframes dismiss {to {visibility:hidden;opacity:0}}
+@media(prefers-reduced-motion:reduce){.opening {display:none}}

@@ -39,7 +39,7 @@
         </label>
         <div class="card-footer">
             {% if task.due_date %}
-            <span class="card-due">📅 {{ task.due_date.strftime('%b %d') if task.due_date.strftime is defined else task.due_date }}</span>
+            <span class="card-due">Due {{ task.due_date.strftime('%b %d') if task.due_date.strftime is defined else task.due_date }}</span>
             {% endif %}
         </div>
     </div>

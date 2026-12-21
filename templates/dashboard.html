@@ -6,20 +6,17 @@
 {% block content %}
 
 <div class="page-header compact-header">
-    <div>
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-subtitle">Welcome back, <span class="accent">{{ user.username }}</span></p>
-    </div>
+    <div><h1 class="page-title">Today</h1></div>
     <div class="topbar-date-big" id="dashDate"></div>
 </div>
 
-<!-- ── 3 Stat Cards: Streak · Habits Today · Tasks Done ── -->
+<!-- ── 3 Stat Cards: Streak · Habits today · Tasks done ── -->
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-icon" style="color:var(--amber)">🔥</div>
         <div class="stat-info">
             <span class="stat-value" id="sv-streak">{{ current_streak }}</span>
-            <span class="stat-label">Day Streak</span>
+            <span class="stat-label">Day streak</span>
         </div>
     </div>
     <div class="stat-card">
@@ -27,65 +24,19 @@
         <div class="stat-info">
             <span class="stat-value" id="sv-habits">{{ habits_done_today }}<small style="font-size:14px;opacity:0.4">/{{
                     total_habits }}</small></span>
-            <span class="stat-label">Habits Today</span>
+            <span class="stat-label">Habits today</span>
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">▦</div>
         <div class="stat-info">
             <span class="stat-value" id="sv-tasks">{{ tasks_done }}</span>
-            <span class="stat-label">Tasks Done</span>
+            <span class="stat-label">Tasks done</span>
         </div>
     </div>
 </div>
 
-<!-- ── Charts: Weekly line + Task ring ── -->
-<div class="dash-main-row">
 
-    <!-- Weekly habit LINE chart -->
-    <div class="chart-card dash-chart-sm">
-        <div class="chart-header">
-            <h3>Weekly Habits</h3>
-            <span class="chart-badge">7d</span>
-        </div>
-        <div style="height:100px"><canvas id="habitChart"></canvas></div>
-    </div>
-
-    <!-- Task progress ring -->
-    <div class="chart-card dash-chart-sm" id="taskProgressCard">
-        <div class="chart-header">
-            <h3>Tasks</h3>
-            <a href="{{ url_for('tasks.index') }}" class="see-all" style="font-size:11px">→</a>
-        </div>
-        {% set total_tasks = tasks_todo + tasks_done %}
-        {% set pct = ((tasks_done / total_tasks * 100)|round(0)|int) if total_tasks else 0 %}
-        <div style="display:flex;align-items:center;gap:14px;margin-top:4px">
-            <div class="task-progress-ring">
-                <svg viewBox="0 0 60 60" width="56" height="56">
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.05)" stroke-width="7" />
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.55)" stroke-width="7"
-                        stroke-dasharray="{{ (pct * 150.8 / 100)|round(1) }} 150.8" stroke-dashoffset="37.7"
-                        stroke-linecap="round" />
-                </svg>
-                <div class="ring-label">{{ pct }}%</div>
-            </div>
-            <div class="task-mini-stats">
-                <div class="tms-row"><span class="tms-dot" style="background:var(--green)"></span><span>Done</span><strong>{{
-                        tasks_done }}</strong></div>
-                <div class="tms-row"><span class="tms-dot" style="background:var(--text-muted)"></span><span>Todo</span><strong>{{
-                        tasks_todo }}</strong></div>
-                <div class="task-progress-bar-wrap" style="margin-top:6px">
-                    <div class="task-progress-bar-fill" style="width:{{ pct }}%"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<details class="widget-settings"><summary>Customize widgets</summary>
-<label><input type="checkbox" data-toggle-widget="habits" checked> Today's Habits</label>
-<label><input type="checkbox" data-toggle-widget="tasks" checked> Today's Tasks</label>
-</details>
 <style> .widget-settings{margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:12px}.widget-settings summary{cursor:pointer}.widget-settings label{display:inline-flex;gap:6px;margin:10px} html.hide-habits [data-today-widget="habits"],html.hide-tasks [data-today-widget="tasks"]{display:none!important}</style>
 <script>
 (() => {
@@ -109,7 +60,7 @@
 <div class="content-row">
     <div class="content-card" data-today-widget="habits">
         <div class="content-card-header">
-            <h3>Today's Habits</h3>
+            <h3>Habits</h3>
             <a href="{{ url_for('habits.index') }}" class="see-all">See all →</a>
         </div>
         {% if habits %}
@@ -122,7 +73,7 @@
                     <span class="habit-cat">{{ habit.category }}</span>
                 </div>
                 <div class="habit-right">
-                    <span class="habit-rate">{{ habit.completion_rate }}%</span>
+                    <span class="habit-rate" title="Completion over the past 30 days">{{ habit.completion_rate|round|int }}% · 30d</span>
                     <label class="habit-checkbox">
                         <input type="checkbox" aria-label="Complete {{ habit.name }}" {% if habit.completed_today %}checked{% endif %}
                             onchange="toggleHabit('{{ habit._id }}', this)">
@@ -142,7 +93,7 @@
 
     <div class="content-card" data-today-widget="tasks">
         <div class="content-card-header">
-            <h3>Today's Tasks</h3>
+            <h3>Tasks</h3>
             <a href="{{ url_for('tasks.index') }}" class="see-all">See all →</a>
         </div>
         {% if today_tasks %}
@@ -152,7 +103,7 @@
                 <div class="task-priority-dot"></div>
                 <div class="task-info">
                     <span class="task-title">{{ task.title }}</span>
-                    <span class="task-status status-{{ task.status }}">{{ task.status.replace('_',' ') }}</span>
+                    <span class="task-status status-{{ task.status }}">{{ 'To do' if task.status == 'todo' else task.status.replace('_',' ')|capitalize }}</span>
                 </div>
                 <span class="task-priority-badge">{{ task.priority }}</span>
             </div>
@@ -167,6 +118,53 @@
     </div>
 </div>
 
+<details class="widget-settings"><summary>Customize widgets</summary>
+<label><input type="checkbox" data-toggle-widget="habits" checked> Habits</label>
+<label><input type="checkbox" data-toggle-widget="tasks" checked> Tasks</label>
+</details>
+<!-- ── Charts: Weekly line + Task ring ── -->
+<div class="dash-main-row">
+
+    <!-- Weekly habit LINE chart -->
+    <div class="chart-card dash-chart-sm">
+        <div class="chart-header">
+            <h3>This week</h3>
+            <span class="chart-badge">7d</span>
+        </div>
+        <div style="height:100px"><canvas id="habitChart"></canvas></div>
+    </div>
+
+    <!-- Task progress ring -->
+    <div class="chart-card dash-chart-sm" id="taskProgressCard">
+        <div class="chart-header">
+            <h3>Task progress</h3>
+            <a href="{{ url_for('tasks.index') }}" class="see-all" aria-label="Open tasks">→</a>
+        </div>
+        {% set total_tasks = tasks_todo + tasks_done %}
+        {% set pct = ((tasks_done / total_tasks * 100)|round(0)|int) if total_tasks else 0 %}
+        <div style="display:flex;align-items:center;gap:14px;margin-top:4px">
+            <div class="task-progress-ring">
+                <svg viewBox="0 0 60 60" width="56" height="56">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.05)" stroke-width="7" />
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(var(--ink-rgb), 0.55)" stroke-width="7"
+                        stroke-dasharray="{{ (pct * 150.8 / 100)|round(1) }} 150.8" stroke-dashoffset="37.7"
+                        stroke-linecap="round" />
+                </svg>
+                <div class="ring-label">{{ pct }}%</div>
+            </div>
+            <div class="task-mini-stats">
+                <div class="tms-row"><span class="tms-dot" style="background:var(--green)"></span><span>Done</span><strong>{{
+                        tasks_done }}</strong></div>
+                <div class="tms-row"><span class="tms-dot" style="background:var(--text-muted)"></span><span>Open</span><strong>{{
+                        tasks_todo }}</strong></div>
+                <div class="task-progress-bar-wrap" style="margin-top:6px">
+                    <div class="task-progress-bar-fill" style="width:{{ pct }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script type="application/json" id="dashboardChartData">{{ habit_chart | tojson }}</script>
 <script>
     const habitChartData = {{ habit_chart | tojson }};
@@ -175,8 +173,6 @@
         document.getElementById('dashDate').textContent =
             new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
-        HC.animateCount(document.getElementById('sv-tasks'), {{ tasks_done }});
-    HC.animateCount(document.getElementById('sv-streak'), {{ current_streak }});
 
     // Premium smooth LINE chart
     HC.makeAreaChart('habitChart',

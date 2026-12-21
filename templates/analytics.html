@@ -198,7 +198,7 @@
     }
 
     .cal-cell.cal-future {
-        opacity: 0.1;
+        opacity: 0.55;
         pointer-events: none;
     }
 
@@ -502,7 +502,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Analytics</h1>
-        <p class="page-subtitle">Activity insights across habits, tasks &amp; productivity</p>
+
     </div>
 </div>
 
@@ -586,7 +586,7 @@
             <div class="dcc-header">
                 <div class="dcc-title-block">
                     <div class="dcc-title" id="dccTitle">Daily Activity</div>
-                    <div class="dcc-subtitle" id="dccSubtitle">30-day overview · click a date to drill in</div>
+                    <div class="dcc-subtitle" id="dccSubtitle">Select a date to see completed and missed habits</div>
                 </div>
                 <span class="dcc-badge" id="dccBadge">30d</span>
             </div>
@@ -723,14 +723,14 @@
             const wn = Math.ceil((d + firstDow) / 7);
             const isSel = ds === selectedDate;
 
-            gridHtml += `<div
+            gridHtml += `<button type="button" aria-label="${ds}" ${isFuture ? "disabled" : ""}
             class="cal-cell ${isFuture ? 'cal-future' : ''} ${isToday ? 'cal-today' : ''} ${isSel ? 'cal-selected' : ''}"
             data-date="${ds}" data-week="${wn}"
             onclick="${isFuture ? '' : 'pickDay(this)'}"
             title="${ds}">
             <span class="cal-dn">${d}</span>
             ${isToday ? '<span class="cal-today-pip"></span>' : ''}
-        </div>`;
+        </button>`;
         }
         document.getElementById('calGrid').innerHTML = gridHtml;
     }
@@ -876,7 +876,7 @@
         dailyChartInst.data.datasets[0].data = monthlyData;
         dailyChartInst.update('active');
         document.getElementById('dccTitle').textContent = 'Daily Activity';
-        document.getElementById('dccSubtitle').textContent = '30-day overview · click a date to drill in';
+        document.getElementById('dccSubtitle').textContent = 'Select a date to see completed and missed habits';
         document.getElementById('dccBadge').textContent = '30d';
         document.getElementById('dccBadge').classList.remove('active');
     }

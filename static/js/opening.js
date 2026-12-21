@@ -1,1 +1,7 @@
-(() => {const screen=document.getElementById('opening');if(!screen)return;const finish=()=>{screen.classList.add('is-done');window.setTimeout(()=>screen.remove(),650)};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}window.setTimeout(finish,1600);window.addEventListener('load',()=>window.setTimeout(finish,900),{once:true});})();
+(() => {
+    const intro = document.getElementById('opening');
+    if (!intro) return;
+    if (!intro.getClientRects().length) return intro.remove();
+    setTimeout(() => intro.classList.add('is-done'), 320);
+    setTimeout(() => intro.remove(), 540);
+})();

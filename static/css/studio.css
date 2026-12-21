@@ -1,64 +1,98 @@
-/* HabitOS • shared surfaces and interaction states */
+/* Paper, ink and one accent. Keep the reading column consistent across modules. */
 :root {
-  --bg-primary:#090f18; --surface-rgb:14,23,35; --bg-card:#121d2b;
-  --bg-secondary:#101b29; --bg-tertiary:#1b293a;
-  --plot:#51e2bc; --mist:81,226,188; --violet:157,142,255;
-  --text-secondary:#b4c1d0; --text-muted:#a1b1c3;
-  --panel:linear-gradient(145deg,#ffffff05,transparent 75%),var(--bg-card);
-  --lift:0 10px 28px #0002;
+  --bg-primary:#181b19; --bg-secondary:#202420; --bg-card:#1e221f;
+  --bg-tertiary:#292e2a; --bg-card-hover:#252b26; --surface-rgb:30,34,31;
+  --text-primary:#f2f0e9; --text-strong:#fffdf7; --text-muted:#adb4ac; --text-secondary:#c1c8c0;
+  --mist:151,201,168; --plot:#a3d4ae; --border:#363c36; --border-hover:#586259;
+  --rail:#141714; --display:Georgia,'Times New Roman',serif;
+  --ui:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --edge:32px;
 }
 html[data-theme=light] {
-  --bg-primary:#f2f6fa; --surface-rgb:255,255,255; --bg-card:#fff;
-  --bg-secondary:#f7fafc; --bg-tertiary:#edf2f6;
-  --plot:#006f5d; --mist:16,157,128; --violet:101,83,217;
-  --text-secondary:#475869; --text-muted:#556477;
-  --panel:linear-gradient(150deg,#fff,#fbfdff); --lift:0 8px 28px #2139600d;
+  --bg-primary:#faf9f5; --bg-secondary:#fffefa; --bg-card:#fffefa;
+  --bg-tertiary:#eeeee8; --bg-card-hover:#f4f4ed; --surface-rgb:255,254,250;
+  --text-primary:#242924; --text-strong:#18221b; --text-muted:#646a61; --text-secondary:#4e594f;
+  --mist:40,94,66; --plot:#275d42; --border:#dedfd6; --border-hover:#aab3a7; --rail:#f0f0e9;
 }
-.returning .opening { display:none }
-body {font-family:system-ui,sans-serif; font-variant-numeric:tabular-nums}
-body::before {
-  background:radial-gradient(ellipse at 85% 0%,rgba(var(--violet),.11),transparent 45%),
-    radial-gradient(ellipse at 15% 12%,rgba(var(--mist),.09),transparent 44%);
+body {font:15px/1.45 var(--ui);font-variant-numeric:tabular-nums}
+body::before,.auth-bg,.logo-ring,.returning .opening {display:none}
+body :is(input,button,textarea,select,.nav-item,.habit-name,.task-title,.card-title,.habit-card-name,.stat-label,.card-desc,.chart-header h3,.brand-text) {font-family:var(--ui)}
+.app-layout .main-content {padding-inline:max(0px,calc((100% - var(--sidebar-w) - 1240px)/2))}
+.sidebar {background:var(--rail);backdrop-filter:none;box-shadow:none}
+.sidebar .brand-icon {width:32px;height:32px;border-radius:7px;box-shadow:none!important;transform:none}
+.sidebar .brand-text {font-size:21px;letter-spacing:-.05em;font-weight:680}
+.sidebar .nav-item {gap:13px;font-size:14px;font-weight:500;min-height:44px;border-radius:7px;color:var(--text-secondary)}
+.sidebar .nav-item.active,.sidebar .nav-item:hover {color:var(--plot);background:rgba(var(--mist),.1);box-shadow:none;border-color:transparent;transform:none}
+.sidebar .nav-item::before {display:none}
+.sidebar .upgrade-link {margin-top:auto;color:var(--plot)}
+.topbar {padding:8px var(--edge);background:var(--bg-primary);backdrop-filter:none}
+.topbar-right {gap:6px}
+body .theme-toggle,.topbar .lesson-start {background:transparent;border:0;margin:0;color:var(--text-secondary);padding:0 10px;min-height:42px;border-radius:6px;font:500 13px var(--ui)}
+body .theme-toggle:hover,.topbar .lesson-start:hover {background:var(--bg-tertiary)}
+body [hidden] {display:none!important}
+body .page-header {padding:32px var(--edge) 23px;align-items:center;flex-direction:row;gap:12px}
+body .main-content .page-title,.bundle-card h1,.auth-brand h1 {
+  font:normal clamp(38px,4.2vw,58px)/1.09 var(--display);letter-spacing:-.045em;color:var(--text-strong)
 }
-.page-title,.brand-text,.stat-value {font-family:'Syne',system-ui,sans-serif;letter-spacing:-.035em}
-.page-title {font-size:clamp(26px,2.5vw,38px);overflow-wrap:anywhere}
-.page-subtitle {line-height:1.5;overflow-wrap:anywhere}
-.module-view>.page-subtitle {margin:18px clamp(16px,3vw,32px) 0;font-size:13px}
+body .topbar-date-big {align-self:center;font:italic 19px var(--display);color:var(--text-muted)}
+.module-view>.page-subtitle {margin:0 var(--edge) 24px;color:var(--text-muted);font-size:13px}
+a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible {outline:2px solid var(--plot);outline-offset:3px}
+body :is(.btn-primary,.btn-secondary,.theme-toggle,.auth-btn,.bundle-button) {border-radius:8px;box-shadow:none;font-weight:550;letter-spacing:0}
+body .btn-primary,body .btn-primary:hover,body .bundle-button:not(.secondary),body .auth-btn {background:var(--plot);color:var(--bg-primary);border:0;transform:none;box-shadow:none}
+body .btn-primary:hover {filter:brightness(1.1)}
+body .btn-primary:active {scale:.98}
 .module-view>.page-subtitle a,.see-all,.accent {color:var(--plot)}
-.topbar,.sidebar {background:rgba(var(--surface-rgb),.94);backdrop-filter:blur(16px)}
-.nav-item.active,.nav-item.active:hover {
-  color:var(--plot);background:rgba(var(--mist),.12);box-shadow:inset 3px 0 var(--plot)
+body .main-content :is(.content-card,.chart-card,.habit-card,.kanban-card,.kanban-col,.cal-card,.ana-chart-card,.daily-chart-card,.modal),body .auth-card,body .lesson,body .bundle-card {
+  min-width:0;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:none;
+  backdrop-filter:none;transform:none;animation:none;color:var(--text-primary)
 }
-.nav-item.active .nav-icon {color:inherit}
-body .btn-primary {
-  color:var(--bg-primary);background:var(--plot);
-  border:1px solid transparent;border-radius:13px;font-weight:700;
-  box-shadow:0 5px 18px rgba(var(--mist),.17)
+body .main-content :is(.chart-card,.habit-card,.content-card,.stat-card,.kanban-card)::before {display:none}
+.main-content :is(.content-card-header h3,.chart-header h3,.dcc-title,.acc-title,.col-title h3) {
+  font:600 16px/1.4 var(--ui);text-transform:none;letter-spacing:-.02em;color:var(--text-strong)
 }
-body .btn-primary:hover {background:var(--plot);color:var(--bg-primary);box-shadow:0 7px 25px rgba(var(--mist),.28)}
-button:active,.mobile-dock a:active {scale:.96}
-:focus-visible {outline:3px solid var(--plot);outline-offset:3px}
-input {accent-color:var(--plot)}
-.main-content :is(.content-card,.stat-card,.chart-card,.kanban-card,.habit-card,.daily-chart-card,.ana-chart-card,.cal-card),body .auth-card {
-  background:var(--panel);border:1px solid var(--border);box-shadow:var(--lift);
-  border-radius:21px;min-width:0;backdrop-filter:none;
-}
-.main-content .stat-card {
-  --tone:var(--mist);
-  background:radial-gradient(ellipse at 100% 0%,rgba(var(--tone),.13),transparent 68%),var(--panel)
-}
-.main-content .stat-card:first-child {--tone:238,157,65}
-.main-content .stat-card:nth-child(3){--tone:var(--violet)}
-.main-content .stat-icon {background:rgba(var(--tone),.11);border:0;border-radius:15px}
-.stat-label,.page-header .topbar-date-big {color:var(--text-secondary)}
+.main-content :is(.content-card-header,.chart-header) {margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.main-content .stats-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 var(--edge);padding:0;border-block:1px solid var(--border)}
+.main-content .module-stats,.main-content .profile-stats {margin-bottom:24px}
+.main-content .profile-stats {margin-inline:0}
+.main-content .stats-grid .stat-card {display:block;min-width:0;padding:18px 0;background:none;border:0;box-shadow:none;animation:none;transform:none;border-radius:0;backdrop-filter:none}
+.main-content .stats-grid .stat-icon {display:none}
+.main-content .stat-card .stat-info {display:grid;gap:3px;min-width:0}
+.main-content .stat-card .stat-value {font:550 26px/1.18 var(--ui);letter-spacing:-.04em;color:var(--text-primary);overflow-wrap:anywhere}
+.stat-value small {opacity:1!important;color:var(--text-muted)}
+.main-content .stat-card .stat-label {font:450 13px/1.4 var(--ui);letter-spacing:0;text-transform:none;color:var(--text-muted);white-space:normal}
+.main-content :is(.dash-main-row,.content-row) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:0 var(--edge) 26px}
+.main-content .content-row:has([data-today-widget]) {align-items:start}
+.main-content .content-card[data-today-widget] {background:none;border:0;padding:0}
+.main-content :is(.habit-list,.task-list) {gap:0}
+.main-content :is(.habit-item,.task-item) {padding:13px 3px;gap:10px;background:none;border:0;border-bottom:1px solid var(--border);border-radius:0}
+.main-content :is(.habit-item,.task-item):hover {background:rgba(var(--mist),.05);transform:none}
+.main-content :is(.habit-name,.task-title) {font-size:15px;font-weight:540}
+.main-content :is(.habit-cat,.task-status,.habit-rate,.habit-category-tag) {font:12px var(--ui);color:var(--text-muted);text-transform:none;letter-spacing:0}
+.main-content .habit-checkbox {display:grid;place-items:center;min-height:44px;min-width:44px}
+.habit-checkbox input:focus-visible+.checkmark {outline:2px solid var(--plot);outline-offset:3px}
+.main-content .habit-item.completed .habit-name {color:var(--text-muted);text-decoration:line-through}
+.main-content .habit-card.habit-done {border-color:rgba(var(--mist),.45)}
+.main-content .habit-card-name,.main-content .card-title {letter-spacing:-.015em}
+.main-content .kanban-col {background:var(--rail)}
+.main-content .kanban-card {border-radius:8px}
+.main-content .kanban-card:hover,.main-content .habit-card:hover {border-color:var(--border-hover)}
+.main-content .kanban-card .card-priority-bar {display:none}
 .task-progress-ring circle:last-child {stroke:var(--plot)}
 .task-progress-bar-fill {background:var(--plot)}
-.main-content .habit-item.completed,.main-content .habit-card.habit-done {
-  background:linear-gradient(110deg,rgba(var(--mist),.12),transparent),var(--bg-card);
-  border-color:rgba(var(--mist),.35)
+body .auth-logo {background:white url('../icons/icon-192.png') center/cover;border-radius:10px;box-shadow:none}
+.auth-logo span,.auth-brand p {display:none}
+body .auth-brand h1 {font-size:38px}
+body .bundle-card {--bundle-ink:var(--text-primary);--bundle-rule:var(--border);--bundle-paper:var(--bg-card);--bundle-action:var(--plot)}
+body .bundle-card h1 {margin-bottom:22px}
+body .bundle-card .lesson-start {margin:0 0 18px}
+.mobile-dock {display:none}
+@keyframes enter-panel {from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference) {
+  .main-content .modal-overlay.active .modal,body .lesson[open] {animation:enter-panel .16s ease-out}
+  .habit-checkbox .checkmark {transition:background .18s,border-color .18s}
 }
 .main-content .widget-settings {
-  margin:16px 32px;padding:0;border:0;color:var(--text-secondary);font-size:14px
+  margin:6px var(--edge) 14px;padding:0;border:0;color:var(--text-secondary);font-size:14px
 }
 .widget-settings summary {width:fit-content;padding:12px 0;font-weight:600}
 .widget-settings summary:hover {color:var(--plot)}
@@ -70,72 +104,79 @@ input {accent-color:var(--plot)}
   overflow-wrap:anywhere;min-width:0
 }
 .main-content :is(.task-title,.habit-name,.card-title,.habit-card-name) {white-space:normal;line-height:1.4}
-.mobile-dock {display:none}
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .main-content :is(.kanban-card,.habit-card,.chart-card,.content-card):hover {
-    border-color:rgba(var(--mist),.38);box-shadow:var(--lift),0 0 26px rgba(var(--mist),.06)
-  }
-  .nav-item:hover {translate:3px 0}
-}
-@keyframes enter-panel {from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
-@keyframes settle {0%{scale:.78}65%{scale:1.09}100%{scale:1}}
-@media (prefers-reduced-motion:no-preference) {
-  .page-header,.dash-main-row,.ana-wrap,.profile-layout,.kanban-board,.mobile-dock {
-    animation:enter-panel .36s cubic-bezier(.2,.75,.25,1) backwards
-  }
-  .dash-main-row,.ana-wrap,.kanban-board {animation-delay:70ms}
-  .modal-overlay.active .modal {animation:enter-panel .22s ease-out}
-  .mobile-dock [aria-current] svg,.habit-checkbox input:checked + .checkmark {animation:settle .32s ease-out}
-}
-@media(max-width:1100px) {
-  .module-view .kanban-board.kanban-4col {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .main-content .stat-card {padding:15px;gap:10px}
-  .main-content .stat-icon {width:36px;height:36px;flex:0 0 36px}
-  .main-content .stat-info {min-width:0}
-  .main-content .stat-label {letter-spacing:.02em;font-size:11px;white-space:normal}
-}
-@media(max-width:768px) {
-  .main-content {padding-bottom:calc(98px + env(safe-area-inset-bottom))}
-  .mobile-dock {
-    position:fixed;z-index:80;bottom:calc(10px + env(safe-area-inset-bottom));
-    left:50%;transform:translateX(-50%);width:min(95%,490px);
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;
-    border-radius:23px;border:1px solid var(--border-hover);background:rgba(var(--surface-rgb),.96);
-    backdrop-filter:blur(20px);box-shadow:0 7px 26px #07152625
-  }
-  .mobile-dock a {display:grid;justify-items:center;gap:4px;padding:8px 0;font:600 10px system-ui;
-    text-decoration:none;color:var(--text-secondary);border-radius:18px}
-  .mobile-dock [aria-current] {color:var(--plot);background:rgba(var(--mist),.12)}
-  body:has(.modal-overlay.active,:is(input,textarea):focus) .mobile-dock,.nav-open .mobile-dock {display:none}
-  #saveStatus {bottom:calc(96px + env(safe-area-inset-bottom))!important;width:max-content}
-  .main-content .topbar {height:auto;padding-inline:12px;gap:6px}
-  .topbar .topbar-date {display:none}
-  .topbar .theme-toggle {padding:8px 10px;min-height:40px;font:600 12px system-ui}
-  .topbar .topbar-right {gap:5px}
-  .mobile-menu-btn {min-width:38px;min-height:42px}
-  .main-content .widget-settings {margin:6px 16px}
-  .module-view .kanban-board.kanban-4col,.main-content .content-row {grid-template-columns:minmax(0,1fr)}
-  :is(.main-content>.stats-grid,.module-view>.module-stats) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-inline:14px}
-  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-card {display:flex;flex-direction:column;align-items:flex-start;padding:12px 9px;gap:8px;border-radius:16px}
-  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-info {max-width:100%}
-  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-value {font:750 clamp(20px,6vw,27px) system-ui;overflow-wrap:anywhere}
-  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-label {font:600 11px system-ui;letter-spacing:0;text-transform:none}
-  .main-content .habit-item,.main-content .task-item {gap:9px;padding:12px}
-  .main-content .habit-right {flex-shrink:0;gap:8px}
-  .main-content .modal {overscroll-behavior:contain}
-  body:has(.modal-overlay.active) {overflow:hidden}
-}
-@media(max-width:520px){
-  .main-content .dash-main-row {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-  .main-content .dash-chart-sm {width:100%;height:auto;min-width:0}
-  .main-content .stat-card {flex-wrap:wrap}
-  .main-content .page-title {font-size:26px}
-  .main-content .compact-header {gap:5px}
-}
 .move-task {display:flex;align-items:center;justify-content:space-between;gap:6px;font:500 12px system-ui;color:var(--text-secondary);margin-top:12px}
 .move-task select {min-width:0;width:auto;max-width:100%;padding:8px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-hover);cursor:pointer}
-@media(max-width:768px){
-  .move-task select {min-height:44px}
-  .module-view .module-stats .stat-info {display:grid;gap:3px}
-  .module-view .module-stats .stat-icon {height:32px;width:32px;flex-basis:32px}
+@media(max-width:1100px) {
+  :root {--edge:20px}
+  .module-view .kanban-board.kanban-4col {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:768px) {
+  :root {--edge:18px}
+  .main-content {padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .mobile-dock {
+    position:fixed;bottom:0;left:0;right:0;z-index:80;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    background:var(--bg-secondary);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)
+  }
+  .mobile-dock a {display:grid;justify-items:center;gap:5px;padding:11px 0 9px;font:500 11px var(--ui);text-decoration:none;color:var(--text-muted)}
+  .mobile-dock [aria-current] {color:var(--plot);font-weight:700;box-shadow:inset 0 2px var(--plot)}
+  body:has(.modal-overlay.active,:is(input,textarea):focus) .mobile-dock,.nav-open .mobile-dock {display:none}
+  #saveStatus {bottom:calc(84px + env(safe-area-inset-bottom))!important;width:max-content}
+  .main-content .topbar {height:auto;padding:max(5px,env(safe-area-inset-top)) 8px 5px;gap:0}
+  .topbar .topbar-right {gap:0}
+  .topbar .theme-toggle,.topbar .lesson-start {font-size:12px;padding:0 7px}
+  .mobile-menu-btn,[data-switch-theme] {min-width:38px;min-height:44px}
+  .mode-copy {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  body .main-content .page-header {align-items:center;flex-direction:row;padding:22px var(--edge) 18px;gap:8px}
+  .main-content .page-header .btn-primary {width:auto;padding:10px 14px;font-size:14px}
+  body .topbar-date-big {font-size:16px}
+  .main-content .stat-card .stat-value {font-size:22px}
+  .main-content .stat-card .stat-label {font-size:12px}
+  .main-content .stats-grid .stat-card {padding:14px 0}
+  .main-content :is(.dash-main-row,.content-row),.module-view .kanban-board.kanban-4col {grid-template-columns:minmax(0,1fr)}
+  .main-content .widget-settings {margin:2px var(--edge) 8px;font-size:13px}
+  .main-content .habit-item,.main-content .task-item {padding-block:9px}
+  .main-content .habit-right {gap:3px}
+  .move-task select {min-height:44px}
+  body:has(.modal-overlay.active) {overflow:hidden}
+}
+@media(max-width:370px) {
+  :root {--edge:14px}
+  .topbar .theme-toggle,.topbar .lesson-start {padding-inline:4px}
+  .main-content .stat-card .stat-label {font-size:11px}
+}
+.main-content .stat-card::after {display:none}
+.main-content .content-row {padding-top:28px;padding-bottom:0}
+.main-content .widget-settings summary {font:500 13px var(--ui);color:var(--text-muted);list-style:none}
+.main-content .widget-settings summary::before {content:"+ ";font-size:16px}
+.main-content .widget-settings[open] summary::before {content:"− "}
+.main-content .habit-card-top {align-items:center;justify-content:flex-start;padding:6px 12px 0 16px;gap:9px}
+.main-content .habit-card-top .habit-color-bar {width:8px;height:8px;border-radius:50%;opacity:1}
+.main-content .habit-card-actions {margin-left:auto}
+.main-content .habit-category-tag {padding:0;border:0;background:none}
+.main-content .habit-card-body {padding:2px 16px 14px}
+.main-content .habit-card .cb-text {font:550 13px var(--ui);letter-spacing:0;text-transform:none}
+.main-content .habit-card .habit-cb-custom {box-shadow:none}
+.main-content .habit-card .habit-streak {font-size:13px}
+.main-content .kanban-col-header {border-color:var(--border)!important}
+.main-content .kanban-card .move-task {letter-spacing:0;text-transform:none}
+.main-content .card-due {font:12px var(--ui)}
+.main-content .habit-checkbox input:checked~.checkmark {background:var(--plot);border-color:var(--plot);box-shadow:none}
+.main-content .task-status {padding:0;background:none}
+.main-content .habit-rate {font-size:11px}
+@media(max-width:480px){
+  .main-content .content-row {padding-top:20px}
+  .main-content .profile-stats {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px}
+}
+.module-analytics .cal-month-label {font:600 15px var(--ui);letter-spacing:0}
+.module-analytics .cal-dn {font:500 13px var(--ui)}
+.module-analytics .cal-cell.cal-selected {box-shadow:inset 0 0 0 2px var(--plot)}
+.module-analytics .cal-week-btn,.module-analytics .cal-dow-lbl {font:500 11px var(--ui)}
+.module-analytics .ana-section-pill {padding:0;border:0;background:none;letter-spacing:0;font:600 15px var(--ui);text-transform:none}
+.module-analytics .dcc-subtitle {font:13px var(--ui)}
+.bundle-card .bundle-intro {margin-top:24px}
+.bundle-card .bundle-brand {font:600 14px var(--ui)}
+.module-analytics :is(.cal-selected-label,.cms-label,.cms-value) {font-family:var(--ui);font-size:12px}
+.main-content .stat-card .stat-value small {margin-left:3px;color:var(--text-muted)}
+.main-content .habit-item.completed {background:transparent}
+.main-content .habit-item.completed:hover {background:rgba(var(--mist),.05)}
+.main-content .habit-checkbox .checkmark {border-color:var(--border-hover)}

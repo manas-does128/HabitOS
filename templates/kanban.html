@@ -5,14 +5,15 @@
 {% endblock %}
 {% block content %}
 <div class="module-view module-tasks">
-{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
+
 <div class="page-header">
     <div>
         <h1 class="page-title">Tasks</h1>
-        <p class="page-subtitle">Keep your next steps, links and files together.</p>
+
     </div>
     <button class="btn-primary" onclick="showAddTask()">+ New Task</button>
 </div>
+
 
 <div class="kanban-board kanban-4col" id="kanbanBoard">
     <!-- Tasks -->
@@ -61,6 +62,7 @@
 </div>
 
 <!-- Add Task Modal -->
+{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
 <div class="modal-overlay" id="addTaskModal">
     <div class="modal">
         <div class="modal-header">
