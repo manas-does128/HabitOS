@@ -8,7 +8,11 @@
 Chart.defaults.font.family = "'Syne', 'Space Mono', sans-serif";
 Chart.defaults.font.size = 11;
 Chart.defaults.color = '#4a4a4a';
-Chart.defaults.animation = { duration: 900, easing: 'easeOutQuart' };
+const reducedCharts = matchMedia('(prefers-reduced-motion: reduce)').matches;
+Chart.defaults.animation.duration = reducedCharts ? 0 : 600;
+Chart.register({id:'habitosMotion',beforeInit(chart) {
+    if (reducedCharts) chart.options.animation = false;
+}});
 
 // ── Monochrome palette ────────────────────────────────────────────────────────
 const P = {
@@ -57,7 +61,7 @@ const neonTooltip = {
 function neonAxis(opts = {}) {
     return {
         grid: { color: P.grid, lineWidth: 1, drawBorder: false, ...(opts.grid || {}) },
-        ticks: { color: '#3a3a3a', font: { size: 10 }, padding: 5, ...(opts.ticks || {}) },
+        ticks: { color: () => getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(), font: { size: 10 }, padding: 5, ...(opts.ticks || {}) },
         border: { display: false },
         ...(opts.extra || {}),
     };
@@ -213,7 +217,7 @@ function makeBarChart(canvasId, labels, datasets, opts = {}) {
                 x: neonAxis(opts.xAxis || {}),
                 y: { ...neonAxis(opts.yAxis || {}), beginAtZero: true },
             },
-            animation: { duration: 900, easing: 'easeOutQuart' },
+            animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600, easing: 'easeOutQuart' },
             ...(opts.extra || {}),
         },
     });
@@ -366,3 +370,15 @@ window.HC = {
     P, makeAreaChart, makeBarChart, makeDoughnut,
     renderHeatmap, renderPeakCards, animateCount,
 };
+window.addEventListener('habitos:themechange', () => {
+    const tone = getComputedStyle(document.documentElement).getPropertyValue('--plot').trim();
+    for (const chart of Object.values(Chart.instances)) {
+        if (chart.config.type === 'line') {
+            for (const series of chart.data.datasets) {
+                series.borderColor = tone;
+                if (!Array.isArray(series.pointBackgroundColor)) series.pointBackgroundColor = tone;
+            }
+        }
+        chart.update('none');
+    }
+});

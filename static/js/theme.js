@@ -28,7 +28,7 @@
         }
     });
     document.addEventListener('click', event => {
-        if (!event.target.closest('.theme-toggle')) return;
+        if (!event.target.closest('[data-switch-theme]')) return;
         preference = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
         try { localStorage.setItem(key, preference); } catch { /* Use this page's choice. */ }
         apply();

@@ -1,0 +1,141 @@
+/* HabitOS • shared surfaces and interaction states */
+:root {
+  --bg-primary:#090f18; --surface-rgb:14,23,35; --bg-card:#121d2b;
+  --bg-secondary:#101b29; --bg-tertiary:#1b293a;
+  --plot:#51e2bc; --mist:81,226,188; --violet:157,142,255;
+  --text-secondary:#b4c1d0; --text-muted:#a1b1c3;
+  --panel:linear-gradient(145deg,#ffffff05,transparent 75%),var(--bg-card);
+  --lift:0 10px 28px #0002;
+}
+html[data-theme=light] {
+  --bg-primary:#f2f6fa; --surface-rgb:255,255,255; --bg-card:#fff;
+  --bg-secondary:#f7fafc; --bg-tertiary:#edf2f6;
+  --plot:#006f5d; --mist:16,157,128; --violet:101,83,217;
+  --text-secondary:#475869; --text-muted:#556477;
+  --panel:linear-gradient(150deg,#fff,#fbfdff); --lift:0 8px 28px #2139600d;
+}
+.returning .opening { display:none }
+body {font-family:system-ui,sans-serif; font-variant-numeric:tabular-nums}
+body::before {
+  background:radial-gradient(ellipse at 85% 0%,rgba(var(--violet),.11),transparent 45%),
+    radial-gradient(ellipse at 15% 12%,rgba(var(--mist),.09),transparent 44%);
+}
+.page-title,.brand-text,.stat-value {font-family:'Syne',system-ui,sans-serif;letter-spacing:-.035em}
+.page-title {font-size:clamp(26px,2.5vw,38px);overflow-wrap:anywhere}
+.page-subtitle {line-height:1.5;overflow-wrap:anywhere}
+.module-view>.page-subtitle {margin:18px clamp(16px,3vw,32px) 0;font-size:13px}
+.module-view>.page-subtitle a,.see-all,.accent {color:var(--plot)}
+.topbar,.sidebar {background:rgba(var(--surface-rgb),.94);backdrop-filter:blur(16px)}
+.nav-item.active,.nav-item.active:hover {
+  color:var(--plot);background:rgba(var(--mist),.12);box-shadow:inset 3px 0 var(--plot)
+}
+.nav-item.active .nav-icon {color:inherit}
+body .btn-primary {
+  color:var(--bg-primary);background:var(--plot);
+  border:1px solid transparent;border-radius:13px;font-weight:700;
+  box-shadow:0 5px 18px rgba(var(--mist),.17)
+}
+body .btn-primary:hover {background:var(--plot);color:var(--bg-primary);box-shadow:0 7px 25px rgba(var(--mist),.28)}
+button:active,.mobile-dock a:active {scale:.96}
+:focus-visible {outline:3px solid var(--plot);outline-offset:3px}
+input {accent-color:var(--plot)}
+.main-content :is(.content-card,.stat-card,.chart-card,.kanban-card,.habit-card,.daily-chart-card,.ana-chart-card,.cal-card),body .auth-card {
+  background:var(--panel);border:1px solid var(--border);box-shadow:var(--lift);
+  border-radius:21px;min-width:0;backdrop-filter:none;
+}
+.main-content .stat-card {
+  --tone:var(--mist);
+  background:radial-gradient(ellipse at 100% 0%,rgba(var(--tone),.13),transparent 68%),var(--panel)
+}
+.main-content .stat-card:first-child {--tone:238,157,65}
+.main-content .stat-card:nth-child(3){--tone:var(--violet)}
+.main-content .stat-icon {background:rgba(var(--tone),.11);border:0;border-radius:15px}
+.stat-label,.page-header .topbar-date-big {color:var(--text-secondary)}
+.task-progress-ring circle:last-child {stroke:var(--plot)}
+.task-progress-bar-fill {background:var(--plot)}
+.main-content .habit-item.completed,.main-content .habit-card.habit-done {
+  background:linear-gradient(110deg,rgba(var(--mist),.12),transparent),var(--bg-card);
+  border-color:rgba(var(--mist),.35)
+}
+.main-content .widget-settings {
+  margin:16px 32px;padding:0;border:0;color:var(--text-secondary);font-size:14px
+}
+.widget-settings summary {width:fit-content;padding:12px 0;font-weight:600}
+.widget-settings summary:hover {color:var(--plot)}
+.widget-settings label {align-items:center}
+.widget-settings input {width:18px;height:18px}
+:is(.hide-habits,.hide-tasks) .main-content .content-row {grid-template-columns:minmax(0,1fr)}
+:is(.hide-habits,.hide-tasks) [data-today-widget] {grid-column:1/-1;width:100%;flex:1}
+:is(.card-title,.card-desc,.habit-card-name,.habit-card-desc,.habit-name,.task-title,.profile-layout,.user-name,.resource-row,.habit-info,.task-info) {
+  overflow-wrap:anywhere;min-width:0
+}
+.main-content :is(.task-title,.habit-name,.card-title,.habit-card-name) {white-space:normal;line-height:1.4}
+.mobile-dock {display:none}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .main-content :is(.kanban-card,.habit-card,.chart-card,.content-card):hover {
+    border-color:rgba(var(--mist),.38);box-shadow:var(--lift),0 0 26px rgba(var(--mist),.06)
+  }
+  .nav-item:hover {translate:3px 0}
+}
+@keyframes enter-panel {from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes settle {0%{scale:.78}65%{scale:1.09}100%{scale:1}}
+@media (prefers-reduced-motion:no-preference) {
+  .page-header,.dash-main-row,.ana-wrap,.profile-layout,.kanban-board,.mobile-dock {
+    animation:enter-panel .36s cubic-bezier(.2,.75,.25,1) backwards
+  }
+  .dash-main-row,.ana-wrap,.kanban-board {animation-delay:70ms}
+  .modal-overlay.active .modal {animation:enter-panel .22s ease-out}
+  .mobile-dock [aria-current] svg,.habit-checkbox input:checked + .checkmark {animation:settle .32s ease-out}
+}
+@media(max-width:1100px) {
+  .module-view .kanban-board.kanban-4col {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .main-content .stat-card {padding:15px;gap:10px}
+  .main-content .stat-icon {width:36px;height:36px;flex:0 0 36px}
+  .main-content .stat-info {min-width:0}
+  .main-content .stat-label {letter-spacing:.02em;font-size:11px;white-space:normal}
+}
+@media(max-width:768px) {
+  .main-content {padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+  .mobile-dock {
+    position:fixed;z-index:80;bottom:calc(10px + env(safe-area-inset-bottom));
+    left:50%;transform:translateX(-50%);width:min(95%,490px);
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;
+    border-radius:23px;border:1px solid var(--border-hover);background:rgba(var(--surface-rgb),.96);
+    backdrop-filter:blur(20px);box-shadow:0 7px 26px #07152625
+  }
+  .mobile-dock a {display:grid;justify-items:center;gap:4px;padding:8px 0;font:600 10px system-ui;
+    text-decoration:none;color:var(--text-secondary);border-radius:18px}
+  .mobile-dock [aria-current] {color:var(--plot);background:rgba(var(--mist),.12)}
+  body:has(.modal-overlay.active,:is(input,textarea):focus) .mobile-dock,.nav-open .mobile-dock {display:none}
+  #saveStatus {bottom:calc(96px + env(safe-area-inset-bottom))!important;width:max-content}
+  .main-content .topbar {height:auto;padding-inline:12px;gap:6px}
+  .topbar .topbar-date {display:none}
+  .topbar .theme-toggle {padding:8px 10px;min-height:40px;font:600 12px system-ui}
+  .topbar .topbar-right {gap:5px}
+  .mobile-menu-btn {min-width:38px;min-height:42px}
+  .main-content .widget-settings {margin:6px 16px}
+  .module-view .kanban-board.kanban-4col,.main-content .content-row {grid-template-columns:minmax(0,1fr)}
+  :is(.main-content>.stats-grid,.module-view>.module-stats) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-inline:14px}
+  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-card {display:flex;flex-direction:column;align-items:flex-start;padding:12px 9px;gap:8px;border-radius:16px}
+  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-info {max-width:100%}
+  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-value {font:750 clamp(20px,6vw,27px) system-ui;overflow-wrap:anywhere}
+  :is(.main-content>.stats-grid,.module-view>.module-stats) .stat-label {font:600 11px system-ui;letter-spacing:0;text-transform:none}
+  .main-content .habit-item,.main-content .task-item {gap:9px;padding:12px}
+  .main-content .habit-right {flex-shrink:0;gap:8px}
+  .main-content .modal {overscroll-behavior:contain}
+  body:has(.modal-overlay.active) {overflow:hidden}
+}
+@media(max-width:520px){
+  .main-content .dash-main-row {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .main-content .dash-chart-sm {width:100%;height:auto;min-width:0}
+  .main-content .stat-card {flex-wrap:wrap}
+  .main-content .page-title {font-size:26px}
+  .main-content .compact-header {gap:5px}
+}
+.move-task {display:flex;align-items:center;justify-content:space-between;gap:6px;font:500 12px system-ui;color:var(--text-secondary);margin-top:12px}
+.move-task select {min-width:0;width:auto;max-width:100%;padding:8px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-hover);cursor:pointer}
+@media(max-width:768px){
+  .move-task select {min-height:44px}
+  .module-view .module-stats .stat-info {display:grid;gap:3px}
+  .module-view .module-stats .stat-icon {height:32px;width:32px;flex-basis:32px}
+}

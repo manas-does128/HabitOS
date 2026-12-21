@@ -114,7 +114,7 @@
         </div>
         {% if habits %}
         <div class="habit-list">
-            {% for habit in habits[:6] %}
+            {% for habit in habits %}
             <div class="habit-item {% if habit.completed_today %}completed{% endif %}" data-reminder-time="{{ habit.get("reminder_time", "") }}" data-habit-name="{{ habit.name|e }}">
                 <div class="habit-color" style="background:{{ habit.color }}"></div>
                 <div class="habit-info">
@@ -124,7 +124,7 @@
                 <div class="habit-right">
                     <span class="habit-rate">{{ habit.completion_rate }}%</span>
                     <label class="habit-checkbox">
-                        <input type="checkbox" {% if habit.completed_today %}checked{% endif %}
+                        <input type="checkbox" aria-label="Complete {{ habit.name }}" {% if habit.completed_today %}checked{% endif %}
                             onchange="toggleHabit('{{ habit._id }}', this)">
                         <span class="checkmark"></span>
                     </label>
@@ -181,7 +181,7 @@
     // Premium smooth LINE chart
     HC.makeAreaChart('habitChart',
         habitChartData.labels,
-        [{ data: habitChartData.data, color: '#d0d0d0' }],
+        [{ data: habitChartData.data, color: getComputedStyle(document.documentElement).getPropertyValue('--plot').trim() }],
         {
             legend: { display: false },
             yAxis: { ticks: { stepSize: 1 } },

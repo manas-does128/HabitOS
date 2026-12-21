@@ -24,7 +24,27 @@ function drop(e, status) {
     const card = document.getElementById(`task-${id}`);
     if (!card) return;
     card.classList.remove('dragging');
+    moveCard(card, status);
+}
+
+document.addEventListener('change', event => {
+    if (event.target.matches('[data-status-picker]'))
+        moveCard(event.target.closest('.kanban-card'), event.target.value);
+});
+document.addEventListener('dragend', () => {
+    draggedId = null;
+    document.querySelectorAll('.dragging,.drag-over').forEach(el => el.classList.remove('dragging','drag-over'));
+});
+function moveCard(card, status) {
+    const id = card.dataset.id;
+    const picker = card.querySelector('[data-status-picker]');
+    if (picker.disabled || !STATUSES.includes(status)) return;
     const previousCol = card.parentElement;
+    const oldStatus = previousCol.closest('.kanban-col').dataset.status;
+    if (oldStatus === status) return;
+    picker.disabled = true;
+    picker.value = status;
+    card.draggable = false;
     const targetCol = document.getElementById(`col-${status}`);
     if (targetCol) {
         targetCol.appendChild(card);
@@ -38,10 +58,11 @@ function drop(e, status) {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({status})
     }).then(checkTaskResponse).then(() => HabitOS.saved()).catch(error => {
+        picker.value = oldStatus;
         previousCol.appendChild(card);
         updateCounts();
         HabitOS.notify(error.message);
-    });
+    }).finally(() => { picker.disabled = false; card.draggable = true; });
 }
 
 document.querySelectorAll('.kanban-col').forEach(col => {
@@ -63,6 +84,9 @@ function showAddTask() { document.getElementById('addTaskModal').classList.add('
 function addTask() {
     const title = document.getElementById('taskTitle').value.trim();
     if (!title) { alert('Please enter a task title.'); return; }
+    const submit = document.querySelector('#addTaskModal .modal-actions .btn-primary');
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
     const formData = new FormData();
     formData.append('title', title);
     formData.append('description', document.getElementById('taskDesc').value.trim());
@@ -80,7 +104,7 @@ function addTask() {
     })
     .then(data => {
         if (data.status === 'ok') { closeModal('addTaskModal'); HabitOS.saved(); }
-    }).catch(error => alert(error.message));
+    }).catch(error => alert(error.message)).finally(() => { if (submit) submit.disabled = false; });
 }
 
 function deleteTask(id) {
@@ -92,14 +116,6 @@ function deleteTask(id) {
         if (card) { card.classList.add('removing'); setTimeout(() => { card.remove(); updateCounts(); HabitOS.saved(); }, 300); }
     }).catch(error => HabitOS.notify(error.message));
 }
-
-function showModal(id) { document.getElementById(id).classList.add('active'); }
-function closeModal(id) {
-    document.getElementById(id).classList.remove('active');
-    ['taskTitle','taskDesc','taskDue'].forEach(f => { const el=document.getElementById(f); if(el) el.value=''; });
-}
-document.querySelectorAll('.modal-overlay').forEach(m =>
-    m.addEventListener('click', e => { if(e.target===m) m.classList.remove('active'); }));
 
 async function checkTaskResponse(response) {
     if (response.status === 413) throw new Error('Use at most 8 MB of files per task.');

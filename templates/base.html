@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png', v=2) }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <meta name="theme-color" content="#080808">
-    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme.js', v=4) }}"></script>
     <meta charset="UTF-8">
     <meta name="p:domain_verify" content="dc1aa5f2d82da9f562618b59ecbacc85"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -35,15 +35,22 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/opening.css', v=2) }}">
     {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
-    {% if session.user_id %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    {% if request.blueprint in ('dashboard','analytics') %}
+    <script src="{{ url_for('static', filename='vendor/chart-4.4.3.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/charts.js', v=4) }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
     {% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css', v=1) }}">
+    <script>
+        try {
+            if (sessionStorage.getItem('habitos-arrived')) document.documentElement.classList.add('returning');
+            sessionStorage.setItem('habitos-arrived','1');
+        } catch (_) {}
+    </script>
 </head>
 
 {% macro theme_switch() %}
-<button class="theme-toggle" type="button">
+<button class="theme-toggle" type="button" data-switch-theme>
     <span class="to-light"><span aria-hidden="true">☀</span> Light mode</span>
     <span class="to-dark"><span aria-hidden="true">☾</span> Dark mode</span>
 </button>
@@ -122,13 +129,25 @@
             </div>
             {% block content %}{% endblock %}
         </main>
+        <nav class="mobile-dock" aria-label="Quick navigation">
+            {% for module,label,path in [
+              ('dashboard','Today','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'),
+              ('habits','Habits','M21 12a9 9 0 1 1-9-9 M8 11l4 4 9-11'),
+              ('tasks','Tasks','M9 6h12 M9 12h12 M9 18h12 M3 6h1 M3 12h1 M3 18h1'),
+              ('analytics','Analytics','M4 20V11 M12 20V4 M20 20V8'),
+              ('profile','Profile','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0')] %}
+            <a href="{{ url_for(module ~ '.index') }}" {% if request.blueprint == module %}aria-current="page"{% endif %}>
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="{{ path }}"/></svg>{{ label }}
+            </a>
+            {% endfor %}
+        </nav>
     </div>
     {% else %}
     <div class="theme-toolbar"><button id="install-app" class="theme-toggle" type="button" hidden>Install app</button>{{ theme_switch() }}</div>
     {% block auth_content %}{% endblock %}
     {% endif %}
 
-    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endif %}
+    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=3) }}"></script>{% endif %}
     <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p></details>
     {% block extra_js %}{% endblock %}
     <script>

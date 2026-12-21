@@ -2,8 +2,8 @@
 
 // Animate stat values on load
 document.addEventListener('DOMContentLoaded', () => {
-  animateStatValues();
-  addCardHoverEffects();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animateStatValues();
+  if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) addCardHoverEffects();
 });
 
 function animateStatValues() {
@@ -24,7 +24,8 @@ function animateStatValues() {
 }
 
 function addCardHoverEffects() {
-  document.querySelectorAll('.stat-card').forEach(card => {
+  document.querySelectorAll('.stat-card:not([data-tilt])').forEach(card => {
+    card.dataset.tilt = 'true';
     card.addEventListener('mousemove', e => {
       const rect = card.getBoundingClientRect();
       const x = ((e.clientX - rect.left) / rect.width - 0.5) * 8;
@@ -45,14 +46,19 @@ function showModal(id) {
 
 function closeModal(id) {
   const el = document.getElementById(id);
-  if (el) el.classList.remove('active');
+  if (!el) return;
+  el.classList.remove('active');
+  if (id === 'addTaskModal') {
+    el.querySelectorAll('input,textarea').forEach(input => { input.value = ''; });
+    el.querySelector('#taskPriority').value = 'medium';
+  }
 }
 
 // Close modals on overlay click
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.modal-overlay').forEach(m => {
     m.addEventListener('click', e => {
-      if (e.target === m) m.classList.remove('active');
+      if (e.target === m) closeModal(m.id);
     });
   });
 });
@@ -60,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Keyboard shortcut: Escape closes modals
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+    document.querySelectorAll('.modal-overlay.active').forEach(m => closeModal(m.id));
   }
 });
 
@@ -88,13 +94,14 @@ window.HabitOS = (() => {
                 current.replaceWith(next);
             }
         });
+        if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) addCardHoverEffects();
         const chartData = page.getElementById('dashboardChartData');
         const chart = window.Chart && Chart.getChart('habitChart');
         if (chartData && chart) {
             const data = JSON.parse(chartData.textContent);
             chart.data.labels = data.labels;
             chart.data.datasets[0].data = data.data;
-            chart.update();
+            chart.update('none');
         }
     }
     function notify(message) {

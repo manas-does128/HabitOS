@@ -655,9 +655,10 @@
        ══════════════════════════════════════════════════ */
     document.addEventListener('DOMContentLoaded', function () {
 
+        const tone = getComputedStyle(document.documentElement).getPropertyValue('--plot').trim();
         /* Daily — 30-day overview, smooth area line */
         dailyChartInst = HC.makeAreaChart('dailyChart', monthlyLabels,
-            [{ data: monthlyData, color: '#c0c0c0', label: 'Activity' }],
+            [{ data: monthlyData, color: tone, label: 'Activity' }],
             {
                 legend: { display: false },
                 xAxis: { ticks: { maxTicksLimit: 8, font: { size: 9 } } },
@@ -667,7 +668,7 @@
 
         /* Weekly — unchanged */
         weeklyChartInst = HC.makeAreaChart('weeklyChart', weeklyLabels,
-            [{ data: weeklyData, color: '#b0b0b0', label: 'Habits' }],
+            [{ data: weeklyData, color: tone, label: 'Habits' }],
             {
                 legend: { display: false },
                 yAxis: { ticks: { stepSize: 1, font: { size: 9 } } },
@@ -677,7 +678,7 @@
 
         /* Monthly — unchanged */
         monthlyChartInst = HC.makeAreaChart('monthlyChart', monthlyLabels,
-            [{ data: monthlyData, color: '#b0b0b0', label: 'Activity' }],
+            [{ data: monthlyData, color: tone, label: 'Activity' }],
             {
                 legend: { display: false },
                 xAxis: { ticks: { maxTicksLimit: 8, font: { size: 9 } } },

@@ -81,7 +81,7 @@
 {% endblock %}
 {% block content %}
 <div class="module-view module-habits">
-{% if not paid_plan %}<p class="page-subtitle">Free plan · one active habit and one saved task. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
+{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
 
 <div class="page-header">
     <div>
@@ -362,10 +362,6 @@
         document.body.appendChild(f); f.submit();
     }
 
-    function showModal(id) { document.getElementById(id).classList.add('active'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-    document.querySelectorAll('.modal-overlay').forEach(m =>
-        m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); }));
 </script>
 </div>
 {% endblock %}

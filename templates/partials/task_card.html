@@ -30,6 +30,13 @@
                 <button class="btn-secondary">Save changes</button>
             </form>
         </details>
+        <label class="move-task">Status
+            <select data-status-picker aria-label="Status of {{ task.title }}">
+                {% for key, label in [('todo','To do'),('started','Started'),('in_progress','In progress'),('done','Done')] %}
+                <option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
         <div class="card-footer">
             {% if task.due_date %}
             <span class="card-due">📅 {{ task.due_date.strftime('%b %d') if task.due_date.strftime is defined else task.due_date }}</span>
