@@ -5,12 +5,25 @@
 {% endblock %}
 {% block content %}
 
-<div class="page-header compact-header">
-    <div><h1 class="page-title">Today</h1></div>
-    <div class="topbar-date-big" id="dashDate"></div>
+<div class="page-header compact-header panorama">
+    <div>
+        <div class="date-line" id="dashDate"></div>
+        <h1 class="page-title">Today</h1>
+        {% set planned = total_habits + today_tasks|length %}
+        {% set tasks_done_today = today_tasks|selectattr("status", "equalto", "done")|list|length %}
+        {% set completed = habits_done_today + tasks_done_today %}
+        <div class="daily-progress" aria-live="polite">
+            {% if planned %}
+            <progress value="{{ completed }}" max="{{ planned }}" aria-label="Daily progress"></progress>
+            <span>{{ completed }} of {{ planned }} complete</span>
+            {% else %}
+            <span>No habits or tasks due today</span>
+            {% endif %}
+        </div>
+    </div>
 </div>
 
-<!-- ── 3 Stat Cards: Streak · Habits today · Tasks done ── -->
+<!-- ── 3 Stat Cards: Streak · Habits today · Tasks today ── -->
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-icon" style="color:var(--amber)">🔥</div>
@@ -22,7 +35,7 @@
     <div class="stat-card">
         <div class="stat-icon">◈</div>
         <div class="stat-info">
-            <span class="stat-value" id="sv-habits">{{ habits_done_today }}<small style="font-size:14px;opacity:0.4">/{{
+            <span class="stat-value" id="sv-habits">{{ habits_done_today }}<small style="font-size:14px;opacity:0.7">/{{
                     total_habits }}</small></span>
             <span class="stat-label">Habits today</span>
         </div>
@@ -30,8 +43,8 @@
     <div class="stat-card">
         <div class="stat-icon">▦</div>
         <div class="stat-info">
-            <span class="stat-value" id="sv-tasks">{{ tasks_done }}</span>
-            <span class="stat-label">Tasks done</span>
+            <span class="stat-value" id="sv-tasks">{{ tasks_done_today }}<small style="font-size:14px;opacity:0.7">/{{ today_tasks|length }}</small></span>
+            <span class="stat-label">Tasks today</span>
         </div>
     </div>
 </div>
@@ -60,7 +73,7 @@
 <div class="content-row">
     <div class="content-card" data-today-widget="habits">
         <div class="content-card-header">
-            <h3>Habits</h3>
+            <h3>Habits <small>{{ total_habits }}</small></h3>
             <a href="{{ url_for('habits.index') }}" class="see-all">See all →</a>
         </div>
         {% if habits %}
@@ -93,7 +106,7 @@
 
     <div class="content-card" data-today-widget="tasks">
         <div class="content-card-header">
-            <h3>Tasks</h3>
+            <h3>Tasks <small>{{ today_tasks|length }}</small></h3>
             <a href="{{ url_for('tasks.index') }}" class="see-all">See all →</a>
         </div>
         {% if today_tasks %}

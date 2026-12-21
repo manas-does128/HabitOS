@@ -44,6 +44,7 @@
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
     <script defer src="{{ url_for('static', filename='js/practice.js', v=6) }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landscape.css', v=1) }}">
 </head>
 
 {% macro theme_switch() %}
@@ -126,7 +127,7 @@
     {% block auth_content %}{% endblock %}
     {% endif %}
 
-    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=6) }}"></script>{% endif %}
+    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=7) }}"></script>{% endif %}
     <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p></details>
     {% block extra_js %}{% endblock %}
     <script>

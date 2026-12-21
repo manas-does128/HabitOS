@@ -1,0 +1,133 @@
+/* The landscape is decorative. Progress and controls stay in the document. */
+:root {
+  --scene:url('../art/dusk.webp');
+  --gold:#e8bf80;
+  --rail:#101a1b;
+  --bg-primary:#151f20;
+  --bg-card:#1b2728;
+  --bg-secondary:#1b2728;
+  --bg-tertiary:#243234;
+  --border:#324042;
+  --plot:#b2d5c5;
+  --text-muted:#afbfba;
+}
+html[data-theme=light] {
+  --scene:url('../art/dawn.webp');
+  --gold:#90602f;
+  --rail:#efeee6;
+  --bg-primary:#f9f8f3;
+  --bg-card:#fffefa;
+  --border:#e0ded2;
+  --plot:#245b47;
+}
+body .main-content .panorama {
+  position:relative; isolation:isolate; overflow:hidden;
+  margin:22px var(--edge) 24px;
+  min-height:clamp(130px,11vw,164px);
+  padding:26px clamp(24px,3vw,44px);
+  border-radius:16px;
+  background:#102c28;
+  color:#fff9eb;
+}
+.panorama::before,.auth-page::before,.bundle-card::before {
+  content:"";background:var(--scene) 74% 42% /cover no-repeat;
+}
+.panorama::before {
+  position:absolute; inset:0; z-index:-1;
+}
+body .main-content .compact-header.panorama {
+  min-height:clamp(202px,18vw,252px);margin-bottom:0;
+  border-radius:16px 16px 0 0
+}
+body .main-content .panorama .page-title {
+  color:inherit;font-size:clamp(44px,4.6vw,68px);line-height:1.05;
+  text-shadow:0 2px 14px #071c1a24;
+}
+body .main-content .compact-header .page-title {font-size:clamp(64px,6.6vw,96px);margin:6px 0 18px}
+.date-line {font:600 12px/1.4 var(--ui);text-transform:uppercase;letter-spacing:.15em}
+.daily-progress {display:flex;align-items:center;gap:14px;font:500 14px var(--ui)}
+.daily-progress progress {
+  appearance:none;border:none;background:#ffffff42;overflow:hidden;
+  height:5px;width:clamp(90px,12vw,180px);border-radius:5px;color:#f6d091
+}
+.daily-progress progress::-webkit-progress-bar {background:transparent}
+.daily-progress progress::-webkit-progress-value {background:#f6d091;border-radius:5px}
+.daily-progress progress::-moz-progress-bar {background:#f6d091}
+body .panorama .btn-primary {background:#fff9eb;color:#16382e;border-radius:8px;box-shadow:0 2px 8px #13261e26}
+.main-content>.stats-grid {
+  padding:17px 0;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:0 0 16px 16px;border-top:0
+}
+.main-content>.stats-grid .stat-card {padding:2px clamp(16px,3vw,44px)}
+.main-content>.stats-grid .stat-card+.stat-card {border-left:1px solid var(--border)}
+.main-content>.stats-grid .stat-info {display:flex;align-items:center;gap:14px}
+.main-content>.stats-grid .stat-value {font:normal 34px/1.15 var(--display);color:var(--plot)}
+.main-content>.stats-grid .stat-label {font-size:14px}
+.main-content .content-row {gap:clamp(24px,3.4vw,52px);padding-top:34px}
+.main-content .content-card-header h3,.main-content .chart-header h3 {
+  font:normal 26px/1.25 var(--display);letter-spacing:-.035em
+}
+.content-card-header h3 small {font:500 13px var(--ui);color:var(--text-muted);margin-left:5px}
+.content-card-header .see-all {font-size:13px;font-weight:550}
+.main-content .habit-color {height:30px;width:3px}
+.main-content .habit-checkbox .checkmark {width:23px;height:23px;border-radius:50%}
+.main-content .habit-checkbox .checkmark::after {left:8px;top:4px}
+.main-content :is(.task-title,.habit-name) {font-size:16px}
+.main-content :is(.habit-cat,.task-status) {font-size:13px}
+.main-content .task-priority-badge {font:550 12px var(--ui);text-transform:capitalize;letter-spacing:0;color:var(--text-secondary)}
+.main-content .task-priority-dot {background:var(--gold);width:6px;height:6px}
+.main-content .chart-header h3 {font-size:21px}
+.main-content .chart-card {padding:20px 24px}
+.main-content .chart-header {border:0}
+.main-content .kanban-board .col-dot {background:var(--gold)!important}
+.main-content [data-status=done] .col-dot {background:var(--plot)!important}
+.main-content .habit-card .habit-card-name {font:normal 25px var(--display);letter-spacing:-.025em}
+.sidebar .brand-text {font:normal 27px var(--display);letter-spacing:-.045em}
+.sidebar .sidebar-brand {gap:10px}
+.sidebar .nav-item.active {background:var(--plot);color:var(--bg-primary)}
+body .auth-page {display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+.auth-page::before {background-position:73% center;margin:0 0 24px 24px;border-radius:16px}
+body .auth-container {align-self:center;justify-self:center;max-width:460px}
+body .auth-card {background:none;border:0;padding:12px}
+body .auth-brand {display:flex;align-items:center;gap:12px;text-align:left;margin:0 12px 20px}
+body .auth-brand .auth-logo {margin:0;width:46px;height:46px}
+body .auth-brand h1 {margin:0}
+body .bundle-card {overflow:hidden;--gutter:clamp(20px,4vw,48px);padding:var(--gutter)}
+.bundle-card::before {display:block;height:150px;margin:calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 26px}
+@media(max-width:1050px) {
+  .main-content>.stats-grid .stat-info {display:grid;gap:4px}
+  .main-content>.stats-grid .stat-card {padding:0 16px}
+  .main-content>.stats-grid .stat-label {font-size:12px}
+}
+@media(max-width:768px) {
+  body .main-content .panorama {margin:14px var(--edge) 20px;min-height:112px;padding:18px;border-radius:12px}
+  body .main-content .panorama .page-title {font-size:clamp(32px,9vw,46px)}
+  body .main-content .compact-header.panorama {min-height:178px;border-radius:12px 12px 0 0;padding:21px}
+  body .main-content .compact-header .page-title {font-size:60px;margin:7px 0 18px}
+  .date-line {font-size:10px;letter-spacing:.12em}
+  .daily-progress {font-size:12px;gap:10px}
+  .daily-progress progress {width:72px}
+  .panorama::before {background-position:73% center}
+  .panorama::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071d22b8,transparent 74%),linear-gradient(0deg,#0b211e80,transparent 45%)}
+  .main-content>.stats-grid {padding-block:14px;border-radius:0 0 12px 12px}
+  .main-content>.stats-grid .stat-card {padding:0 10px}
+  .main-content>.stats-grid .stat-value {font-size:26px}
+  .main-content>.stats-grid .stat-label {font-size:11px}
+  .main-content .content-row {padding-top:24px;gap:26px}
+  .main-content .content-card-header h3 {font-size:24px}
+  .main-content .chart-card {padding:16px}
+  body .auth-page {display:block}
+  .auth-page::before {display:block;height:clamp(110px,18vh,170px);margin:0 16px 6px;background-position:73% center}
+  body .auth-container {margin:auto}
+}
+@media(max-width:380px) {
+  body .main-content .panorama {padding-inline:14px}
+  .main-content .panorama .btn-primary {font-size:13px;padding-inline:9px}
+  .main-content>.stats-grid .stat-card {padding-inline:7px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .panorama::before {animation:reveal-ridge .85s cubic-bezier(.2,.7,.3,1)}
+  .daily-progress progress::-webkit-progress-value {animation:fill-day .4s ease-out}
+  @keyframes reveal-ridge {from{transform:scale(1.035)}to{transform:scale(1)}}
+  @keyframes fill-day {from{transform:scaleX(.15);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+}

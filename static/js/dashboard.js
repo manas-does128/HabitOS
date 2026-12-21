@@ -40,7 +40,7 @@ window.HabitOS = (() => {
         if (!response.ok || response.redirected) throw new Error('Saved, but the view could not refresh. Reload to see the latest data.');
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         if (request !== revision || pendingHabits) return;
-        ['.stats-grid', '.habits-grid', '#kanbanBoard', '.content-row', '#taskProgressCard'].forEach(selector => {
+        ['.daily-progress', '.stats-grid', '.habits-grid', '#kanbanBoard', '.content-row', '#taskProgressCard'].forEach(selector => {
             const current = document.querySelector(selector);
             const next = page.querySelector(selector);
             if (current && next) {
