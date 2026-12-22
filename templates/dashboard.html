@@ -71,6 +71,13 @@
   document.addEventListener("DOMContentLoaded", apply);
 })();
 </script>
+<div class="day-lead">
+    {% set label, clock, name, link = next_step %}
+    <div><span>{{ label }}{% if clock %} · {{ clock }}{% endif %}</span>
+        <a href="{{ link }}" {% if link.startswith('http') %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ name }} {{ icon('external',14) if link.startswith('http') else '→' }}</a>
+    </div>
+    <a href="{{ url_for('analytics.index', _anchor='weekly-review') }}">Weekly review →</a>
+</div>
 <div class="content-row">
     <div class="content-card" data-today-widget="habits">
         <div class="content-card-header">
@@ -116,11 +123,13 @@
         {% if open_tasks %}
         <div class="task-list">
             {% for task in open_tasks %}
-            <div class="task-item priority-{{ task.priority }}">
+            <div class="task-item priority-{{ task.priority }}"
+                 {% if task.due_day and task.reminder_time %}data-title="{{ task.title }}" data-task-id="task-{{ task._id }}"
+                 data-task-date="{{ task.due_day.isoformat() }}" data-reminder-time="{{ task.reminder_time }}"{% endif %}>
                 <div class="task-info">
                     <span class="task-title">{{ task.title }}</span>
                     <span class="task-status">{{ icon('flag',14) }} {{ task.priority|capitalize }} · {{ 'To do' if task.status == 'todo' else task.get('status','todo').replace('_',' ')|capitalize }}
-                        {% if task.due_day %} · {% if task.due_day == tracking_day %}Due today{% else %}{{ 'Overdue' if task.due_day < tracking_day else 'Due' }} {{ task.due_day.strftime('%b %d, %Y') }}{% endif %}{% endif %}
+                        {% if task.due_day %} · {% if task.due_day == tracking_day %}Due today{% else %}{{ 'Overdue' if task.due_day < tracking_day else 'Due' }} {{ task.due_day.strftime('%b %d, %Y') }}{% endif %}{% if task.reminder_time %} · {{ task.reminder_time }}{% endif %}{% endif %}
                     </span>
                 </div>
                 {% if task.website_url %}

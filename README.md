@@ -99,15 +99,28 @@ Open [localhost:5000](http://localhost:5000).
 | Method | Route | Description |
 |--------|-------|-------------|
 | POST | `/habits/complete/<id>` | Toggle today's completion |
-| POST | `/tasks/add` | Add new task (JSON) |
-| POST | `/tasks/update/<id>` | Update task status (drag-drop) |
+| POST | `/tasks/add` | Add a task with optional due date, reminder and files (form data) |
+| POST | `/tasks/update/<id>` | Edit details or change status (form data or JSON) |
+| GET | `/profile/export` | Download personal planner data as JSON |
 | GET | `/analytics/data` | Analytics data JSON |
+
+## Daily planning
+
+Today shows every open task and suggests one next step. Completing a task frees one
+of the two open slots on the free plan. Reopening requires an available slot.
+A reminder is optional and fires on the selected calendar date in each subscribed
+device’s local time. Task notifications use the same OneSignal dispatch as habits.
+
+Analytics compares the last seven complete tracking days with the preceding seven.
+Tracking days begin at 2 AM local time. The report uses current schedules and
+creation/archive dates. Older completed tasks without an exact completion time
+use their last known update. Profile exports include attachment metadata only.
 
 ## Deployment options
 
-### Bundle checkout
+### HabitOS Plus
 
-See [merchant setup](BUNDLE.md) for Razorpay, PayPal, and private PDF delivery.
+See [merchant setup](BUNDLE.md) for manual UPI review, PayPal and previous purchases.
 
 ### Public email verification without a custom mail domain
 

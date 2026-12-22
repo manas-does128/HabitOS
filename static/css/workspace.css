@@ -227,3 +227,39 @@ html[data-theme=light] {
   .mobile-dock a[aria-current]::before {animation:select-tab .24s ease-out}
   @keyframes select-tab {from {transform:scaleX(.6);opacity:.4}}
 }
+
+.main-content .kanban-card .card-top {display:flex;align-items:center;gap:2px}
+.main-content .card-top .card-priority-badge {margin-right:auto}
+.main-content .card-top .icon-btn {min-width:36px;min-height:38px}
+.main-content .kanban-card:target {outline:2px solid var(--plot);scroll-margin:88px}
+.task-finished,#reminderNote {display:block;color:var(--text-muted);font:13px/1.5 var(--ui);margin-top:6px}
+.task-finished svg {vertical-align:text-bottom;color:var(--plot)}
+#taskError:not(:empty) {margin:12px 0;color:var(--clay)}
+#addTaskForm [hidden] {display:none}
+#addTaskForm :is(input,select) {min-width:0}
+#addTaskModal .modal {max-height:90dvh;overflow-y:auto}
+
+.week-review {border:1px solid var(--border);background:var(--bg-card);border-radius:16px;padding:clamp(16px,2.4vw,28px);margin-bottom:28px;scroll-margin:90px}
+.week-review header,.week-review footer,.week-body {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.week-review h2 {font:normal clamp(24px,3vw,32px)/1.1 var(--display);letter-spacing:-.04em;color:var(--text-primary)}
+.week-review header span,.week-compare,.week-review small {font:13px/1.5 var(--ui);color:var(--text-muted)}
+.week-body {margin:20px 0;gap:24px}
+.week-score {color:var(--text-secondary)}
+.week-score strong {font:500 34px/1.3 var(--ui);letter-spacing:-.06em;color:var(--plot);margin-right:6px}
+.week-totals {margin-top:10px;font-size:14px}
+.week-trace {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:1 1 320px;max-width:500px;gap:clamp(3px,.45vw,9px);font:12px var(--ui);text-align:center;color:var(--text-muted)}
+.week-dial {display:grid;aspect-ratio:1;max-width:50px;margin:9px auto 0;border-radius:50%;padding:4px;background:conic-gradient(var(--plot) var(--done),var(--border) 0)}
+.week-dial span {display:grid;place-content:center;border-radius:50%;background:var(--bg-card);font-weight:550;color:var(--text-primary)}
+.week-dial.rest-day {background:transparent;border:1px dashed var(--border-hover)}
+.week-review footer {border-top:1px solid var(--border);padding-top:15px;font-size:14px}
+.week-review footer p {flex:1 1 300px;overflow-wrap:anywhere}
+.week-review footer a,.day-lead a {color:var(--plot);font-weight:600;text-decoration:none}
+.week-review footer a:hover,.day-lead a:hover {text-decoration:underline}
+.week-review small {display:block;margin-top:12px;font-size:12px}
+@media(max-width:440px){.week-dial{font-size:10px;padding:2px}.week-trace{font-size:11px}}
+.day-lead {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px var(--edge) 0;background:var(--wash);padding:14px 18px;border-radius:12px;font-size:14px}
+.day-lead div {display:flex;align-items:baseline;gap:5px 14px;flex:1 1 180px;flex-wrap:wrap;min-width:0}
+.day-lead div span {font-size:13px;color:var(--text-secondary)}
+.day-lead div a {color:var(--text-strong);overflow-wrap:anywhere}
+.day-lead>a {font-size:13px}
+@media(max-width:520px){.day-lead {padding:12px;margin-top:14px}.day-lead div{display:grid;flex-basis:120px}}

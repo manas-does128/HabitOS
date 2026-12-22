@@ -1,6 +1,12 @@
 {% from "partials/icons.html" import icon %}
 <div class="kanban-card priority-{{ task.priority }}"
      data-search="{{ task.title }} {{ task.description|default('') }}"
+     data-title="{{ task.title }}" data-description="{{ task.description|default('') }}"
+     data-priority="{{ task.priority }}" data-due="{{ task.due_date.strftime('%Y-%m-%d') if task.due_date and task.due_date.strftime is defined else task.due_date or '' }}"
+     data-task-time="{{ task.reminder_time|default('') }}"
+     {% if task.status != 'done' and task.reminder_time and task.due_date and task.due_date.strftime is defined %}
+     data-reminder-time="{{ task.reminder_time }}" data-task-date="{{ task.due_date.strftime('%Y-%m-%d') }}"
+     {% endif %}
      draggable="true"
      id="task-{{ task._id }}"
      ondragstart="drag(event, '{{ task._id }}')"
@@ -9,6 +15,7 @@
     <div class="card-body">
         <div class="card-top">
             <span class="card-priority-badge priority-badge-{{ task.priority }}">{{ icon('flag',14) }} {{ task.priority|capitalize }}</span>
+            <button type="button" data-edit-task class="icon-btn" aria-label="Edit {{ task.title }}" title="Edit task">{{ icon('edit',17) }}</button>
             <button onclick="deleteTask('{{ task._id }}')" class="icon-btn icon-btn-danger" aria-label="Delete {{ task.title }}">{{ icon('delete',17) }}</button>
         </div>
         <h4 class="card-title">{{ task.title }}</h4>
@@ -32,6 +39,11 @@
                 <button class="btn-secondary">Save changes</button>
             </form>
         </details>
+        {% if task.finished %}
+        <div class="task-finished">{{ icon('check',15) }} {{ 'Completed' if task.completed_at else 'Last updated' }} {{ task.finished.strftime('%b %d, %Y · %H:%M') }}</div>
+        {% elif task.reminder_time and task.status != 'done' %}
+        <div class="task-finished">Reminder · {{ task.reminder_time }}</div>
+        {% endif %}
         <label class="move-task">
             {% if task.due_date %}
             <span class="card-due">Due {{ task.due_date.strftime('%b %d') if task.due_date.strftime is defined else task.due_date }}</span>

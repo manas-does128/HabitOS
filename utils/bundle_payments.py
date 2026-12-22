@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-PRODUCT = "HabitOS access + SprintSpace Habit Starter Kit"
+PRODUCT = "HabitOS Plus · One-time upgrade"
 INR_PAISE = 15000
 USD_PRICE = "1.61"
 

@@ -79,32 +79,68 @@ function updateCounts() {
     });
 }
 
-function showAddTask() { document.getElementById('addTaskModal').classList.add('active'); }
+const taskModal = document.getElementById('addTaskModal');
+const taskSubmit = taskModal.querySelector('.modal-actions .btn-primary');
+const taskError = document.getElementById('taskError');
+const detailInputs = {
+    title: document.getElementById('taskTitle'),
+    description: document.getElementById('taskDesc'),
+    priority: document.getElementById('taskPriority'),
+    due_date: document.getElementById('taskDue'),
+    reminder_time: document.getElementById('taskReminder')
+};
 
-function addTask() {
-    const title = document.getElementById('taskTitle').value.trim();
-    if (!title) { alert('Please enter a task title.'); return; }
-    const submit = document.querySelector('#addTaskModal .modal-actions .btn-primary');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
-    const formData = new FormData();
-    formData.append('title', title);
-    formData.append('description', document.getElementById('taskDesc').value.trim());
-    formData.append('priority', document.getElementById('taskPriority').value);
-    formData.append('due_date', document.getElementById('taskDue').value);
-    formData.append('website_url', document.getElementById('taskUrl').value.trim());
-    for (const file of document.getElementById('taskFiles').files) formData.append('attachments', file);
-    fetch('/tasks/add', {method:'POST', body: formData})
-    .then(async response => {
-        if (response.status === 402) {
-            window.location.assign('/bundle');
-            throw new Error('Upgrade to add more than two saved tasks.');
+function showAddTask(card = null) {
+    const data = card?.dataset;
+    taskModal.dataset.editing = data?.id || '';
+    document.getElementById('taskHeading').textContent = data ? 'Edit task' : 'New task';
+    taskSubmit.textContent = data ? 'Save changes' : 'Add task';
+    taskModal.querySelectorAll('[data-new-only]').forEach(el => el.hidden = Boolean(data));
+    detailInputs.title.value = data?.title || '';
+    detailInputs.description.value = data?.description || '';
+    detailInputs.priority.value = data?.priority || 'medium';
+    detailInputs.due_date.value = data?.due || '';
+    detailInputs.reminder_time.value = data?.taskTime || '';
+    taskError.textContent = '';
+    taskModal.classList.add('active');
+    detailInputs.title.focus();
+}
+
+document.addEventListener('click', event => {
+    const edit = event.target.closest('[data-edit-task]');
+    if (edit) showAddTask(edit.closest('.kanban-card'));
+});
+
+async function addTask() {
+    if (taskSubmit.disabled) return;
+    const editing = taskModal.dataset.editing;
+    const body = new FormData();
+    for (const [name, input] of Object.entries(detailInputs)) body.append(name, input.value.trim());
+    if (!body.get('title')) {
+        taskError.textContent = 'Enter a task title.';
+        return detailInputs.title.focus();
+    }
+    if (body.get('reminder_time') && !body.get('due_date')) {
+        taskError.textContent = 'Choose a date for your reminder.';
+        return detailInputs.due_date.focus();
+    }
+    if (!editing) {
+        body.append('website_url', document.getElementById('taskUrl').value.trim());
+        for (const file of document.getElementById('taskFiles').files) body.append('attachments', file);
+    }
+    taskSubmit.disabled = true;
+    taskError.textContent = '';
+    try {
+        const response = await fetch(editing ? '/tasks/update/' + editing : '/tasks/add', {method:'POST', body});
+        const data = await checkTaskResponse(response);
+        if (data.status === 'ok') {
+            closeModal('addTaskModal');
+            if (!editing) resetFilters();
+            await HabitOS.saved();
         }
-        return checkTaskResponse(response);
-    })
-    .then(data => {
-        if (data.status === 'ok') { closeModal('addTaskModal'); resetFilters(); HabitOS.saved(); }
-    }).catch(error => alert(error.message)).finally(() => { if (submit) submit.disabled = false; });
+    } catch (error) {
+        taskError.textContent = error.message;
+    } finally { taskSubmit.disabled = false; }
 }
 
 function deleteTask(id) {

@@ -51,9 +51,10 @@ def offer():
     region = region if region in {"india", "international"} else ""
     order = get_db().bundle_orders.find_one({"_id": order_key()}) if "user_id" in session else None
     token = session.setdefault("checkout_token", secrets.token_urlsafe(32))
-    ready = bool(private_kit())
-    providers = [p for p in ("razorpay", "paypal") if ready and payments.enabled(p, mode)]
-    return render_template("bundle.html", order=order, providers=providers, csrf=token,
+    legacy_download = bool(order and order.get("status") == "paid"
+                           and order.get("product") != "plus" and private_kit())
+    providers = [p for p in ("razorpay", "paypal") if payments.enabled(p, mode)]
+    return render_template("bundle.html", order=order, providers=providers, csrf=token, legacy_download=legacy_download,
                            usd=payments.USD_PRICE, sandbox=mode == "sandbox",
                            promo_available=bool(os.getenv("BUNDLE_PROMO_CODE")), region=region,
                            upi_qr=os.getenv("UPI_QR_URL", "/static/images/upi-qr.png"),
@@ -70,11 +71,9 @@ def redeem():
     if not configured or not supplied or not secrets.compare_digest(configured.casefold(), supplied.casefold()):
         flash("That promo code isn't valid.", "warning")
         return redirect(url_for("bundle.offer"), 303)
-    if not private_kit():
-        abort(503)
     key = order_key()
     orders = get_db().bundle_orders
-    grant = {"status": "paid", "provider": "promo", "mode": current_app.config["BUNDLE_MODE"],
+    grant = {"status": "paid", "product": "plus", "provider": "promo", "mode": current_app.config["BUNDLE_MODE"],
              "promo": "redeemed", "currency": "USD", "amount": "0.00"}
     existing = orders.find_one({"_id": key})
     if not existing:
@@ -82,7 +81,7 @@ def redeem():
     elif existing.get("status") != "paid":
         orders.update_one({"_id": key, "status": {"$ne": "paid"}},
                           {"$set": grant, "$currentDate": {"paid_at": True}})
-    flash("Promo code applied. Your HabitOS access and kit are ready.", "success")
+    flash("Promo code applied. Your HabitOS Plus access is ready.", "success")
     return redirect(url_for("bundle.offer"), 303)
 
 
@@ -92,12 +91,12 @@ def start(provider):
     mode = current_app.config["BUNDLE_MODE"]
     if provider != "paypal" or request.form.get("region") != "international":
         abort(400)
-    if not payments.enabled(provider, mode) or not private_kit():
+    if not payments.enabled(provider, mode):
         abort(503)
     orders = get_db().bundle_orders
     # A single purchase slot prevents a second checkout across providers or tabs.
     order = orders.find_one_and_update({"_id": order_key()}, {"$setOnInsert": {
-        "reference": str(ObjectId()), "status": "pending", "provider": provider,
+        "reference": str(ObjectId()), "status": "pending", "provider": provider, "product": "plus",
         "mode": mode, "usd": payments.USD_PRICE}}, upsert=True, return_document=ReturnDocument.AFTER)
     if order["provider"] != provider and not order.get("remote_id") and order["status"] == "pending":
         # No redirect was issued yet. Invalidate the old reference before switching.
@@ -201,7 +200,7 @@ def upi_ready():
 @bundle_bp.post("/bundle/upi/claim")
 @login_required
 def upi_claim():
-    if request.form.get("region") != "india" or not upi_ready() or not private_kit():
+    if request.form.get("region") != "india" or not upi_ready():
         abort(400)
     reference = request.form.get("reference", "").strip()
     if not re.fullmatch(r"[0-9]{12}", reference):
@@ -250,7 +249,7 @@ def upi_approve():
         abort(400)
     db = get_db()
     claim = db.upi_claims.find_one({"_id": request.form.get("claim_id"), "status": "pending"})
-    if not claim or not private_kit():
+    if not claim:
         abort(400)
     # Unique receipt record stops the same reference unlocking different accounts.
     receipt = db.upi_receipts.find_one_and_update(
@@ -261,7 +260,7 @@ def upi_approve():
         return redirect(url_for("bundle.upi_review"), 303)
     db.bundle_orders.update_one({"_id": claim["_id"]}, {"$setOnInsert": {"status": "pending"}}, upsert=True)
     db.bundle_orders.update_one({"_id": claim["_id"], "status": {"$ne": "paid"}}, {"$set": {
-        "status": "paid", "provider": "upi", "currency": "INR", "amount": "150.00",
+        "status": "paid", "product": "plus", "provider": "upi", "currency": "INR", "amount": "150.00",
         "paid_at": datetime.now(timezone.utc), "reviewed_by": session["user_id"]}})
     db.upi_claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "approved"}})
     flash("Payment confirmed and account unlocked.", "success")

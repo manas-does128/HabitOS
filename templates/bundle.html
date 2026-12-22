@@ -1,22 +1,62 @@
 {% extends "base.html" %}
-{% block title %}HabitOS & Habit Starter Kit{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bundle.css') }}">{% endblock %}
+{% block title %}HabitOS — Habits, tasks and links{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bundle.css',v=2) }}">{% endblock %}
+{% from "partials/icons.html" import icon %}
 {% macro offer_card() %}
 <section class="bundle-wrap">
-  <article class="bundle-card">
-    {% include "partials/sky.html" %}
-    <p class="bundle-brand">HabitOS <span>×</span> SprintSpace</p>
-    <h1>Build your first habit free.</h1>
-    <p>Start free with two active habits and two saved tasks, including links and attachments.</p>
-    <a class="bundle-button secondary" href="{{ url_for('dashboard.index' if session.user_id else 'auth.register') }}">{{ 'Continue with HabitOS' if session.user_id else 'Create a free account' }}</a>
-    <p class="bundle-intro">Plan your week on paper and keep your daily habits, tasks, links and files together in HabitOS.</p>
-    <ul><li>Unlimited habits and tasks in HabitOS</li><li>A four-page PDF with a routine planner, habit stacking worksheet, seven-day tracker and weekly reset prompts</li></ul>
+  {% if not session.user_id %}
+  <div class="home-hero">
+    <div class="home-copy">
+      <h1>Pick up where<br>you <em>left off.</em></h1>
+      <p>Keep your classes, habits and deadlines in one place. Open the right link when it’s time to start, then check it off.</p>
+      <a class="home-primary" href="{{ url_for('auth.register') }}">Start for free <span>→</span></a>
+      <small>Two active habits and two open tasks. Finish a task to make room for another.</small>
+    </div>
+    <section class="home-demo" aria-label="Interactive sample day" id="sampleDay">
+      <header>{% include "partials/sky.html" %}
+        <div><span>Sample day</span><h2>Today</h2></div>
+        <output id="demoCount" aria-live="polite">1 of 4 complete</output>
+      </header>
+      <div class="demo-items">
+        {% for title,detail,mark in [('Morning walk','07:00 · Daily','leaf'),('Design class','09:30 · Class link','meeting'),('Submit assignment','Due today · 1 attachment','book'),('Apply for internships','Reminder at 17:00','flag')] %}
+        <label>
+          <span class="demo-mark">{{ icon(mark,19) }}</span>
+          <span><strong>{{ title }}</strong><small>{{ detail }}</small></span>
+          <input type="checkbox" {% if loop.first %}checked{% endif %}>
+        </label>
+        {% endfor %}
+        <p id="demoHint">Try checking off a task. This is a sample day.</p>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const demo = document.getElementById('sampleDay');
+      demo.addEventListener('change', () => {
+        const count = demo.querySelectorAll('input:checked').length;
+        document.getElementById('demoCount').textContent = count + ' of 4 complete';
+        document.getElementById('demoHint').textContent = count === 4
+          ? 'All done. Your next class will appear on its scheduled day.'
+          : 'Your weekly review keeps track of each check-in.';
+      });
+    })();
+  </script>
+  {% endif %}
+  <article class="bundle-card" id="plans">
     {% if order and order.status == 'paid' %}
-      <h2>Your bundle is ready</h2>
+      <h1>HabitOS Plus</h1>
+      <p>Your account has unlimited habits and tasks.</p>
       <a class="bundle-button" href="{{ url_for('dashboard.index') }}">Open HabitOS</a>
-      <a class="bundle-button secondary" href="{{ url_for('bundle.kit') }}">Download the PDF kit</a>
+      {% if legacy_download %}<a class="bundle-button secondary" href="{{ url_for('bundle.kit') }}">Previous purchase · Download PDF</a>{% endif %}
     {% else %}
-      <form method="get" action="{{ url_for('bundle.offer') }}" class="region-picker">
+      <div class="plan-copy">
+        {% if session.user_id %}<h1>HabitOS Plus</h1>{% else %}<h2>HabitOS Plus</h2>{% endif %}
+        <p>One payment unlocks unlimited habits and tasks. Keep your existing check-ins, links and files.</p>
+        <p>Reminders, weekly reviews and completed task history are included on the free plan.</p>
+        {% if session.user_id %}<a class="bundle-link" href="{{ url_for('dashboard.index') }}">Back to today →</a>{% endif %}
+      </div>
+      <div class="plan-options">
+      <form method="get" action="{{ url_for('bundle.offer', _anchor='plans') }}" class="region-picker">
         <label for="payment-region">Where are you paying from?</label>
         <select id="payment-region" name="region" required>
           <option value="">Select your region</option>
@@ -71,6 +111,7 @@
           </form>
         </details>
       {% endif %}
+      </div>
     {% endif %}
     {% if reviewer %}<a class="bundle-button secondary" href="{{ url_for('bundle.upi_review') }}">Review UPI payments</a>{% endif %}
   </article>

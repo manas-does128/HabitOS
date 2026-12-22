@@ -66,6 +66,11 @@
 
 
     <div class="content-card">
+      <div class="content-card-header"><h3>Take your data with you</h3></div>
+      <p>Download habits, check-ins, tasks and links as JSON. Includes attachment names only.</p>
+      <a class="btn-secondary" style="margin-top:12px" href="{{ url_for('profile.export_data') }}" download>Download my data</a>
+    </div>
+    <div class="content-card">
       <div class="content-card-header"><h3>Password</h3></div>
       <form method="POST" action="{{ url_for('profile.change_password') }}">
                 {% if firebase_enabled %}<input type="hidden" name="auth_csrf" value="{{ auth_csrf_token() }}">{% endif %}

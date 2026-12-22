@@ -40,7 +40,7 @@ window.HabitOS = (() => {
         if (!response.ok || response.redirected) throw new Error('Saved, but the view could not refresh. Reload to see the latest data.');
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         if (request !== revision || pendingChecks) return;
-        ['.daily-progress', '.stats-grid', '.habits-grid', '#kanbanBoard', '.content-row', '#taskProgressCard'].forEach(selector => {
+        ['.daily-progress', '.day-lead', '.week-review', '.stats-grid', '.habits-grid', '#kanbanBoard', '.content-row', '#taskProgressCard'].forEach(selector => {
             const current = document.querySelector(selector);
             const next = page.querySelector(selector);
             if (current && next) {
@@ -144,7 +144,7 @@ window.HabitOS = (() => {
         if (!otherTabChanged || document.hidden || pendingChecks ||
             document.querySelector('.modal-overlay.active, .resource-edit[open]') ||
             /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
-        if (!document.querySelector('.habits-grid, #kanbanBoard, #habitChart, .profile-stats')) return;
+        if (!document.querySelector('.habits-grid, #kanbanBoard, #habitChart, .profile-stats, .week-review')) return;
         otherTabChanged = false;
         refresh().catch(() => { otherTabChanged = true; });
     }

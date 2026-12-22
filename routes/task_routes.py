@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+import re
 from io import BytesIO
 from urllib.parse import urlsplit
 
@@ -9,7 +10,8 @@ from werkzeug.utils import secure_filename
 from models.task_model import create_task
 from utils.auth import get_current_user, login_required
 from utils.db import get_db
-from utils.plans import insert_with_limit
+from utils.plans import OPEN_TASKS, insert_with_limit, reopen_task
+from utils.habit_days import device_zone
 
 task_bp = Blueprint("tasks", __name__)
 STATUSES = ("todo", "started", "in_progress", "done")
@@ -77,7 +79,7 @@ def resources(form, uploads):
             raise ValueError("Use up to 5 files, 5 MB per file and 8 MB total per task.")
         files.append({"id": str(ObjectId()), "name": secure_filename(upload.filename) or "attachment",
                       "size": len(data), "data": data})
-    return link, files
+    return safe_link(link), files
 
 
 @task_bp.get("/tasks")
@@ -89,6 +91,10 @@ def index():
     columns = {status: [] for status in STATUSES}
     for task in db.tasks.find({"user_id": user["_id"]}, METADATA_ONLY).sort("created_at", -1):
         task["website_url"] = safe_link(task.get("website_url"))
+        if task.get("status") == "done":
+            stamp = task.get("completed_at") or task.get("updated_at")
+            if isinstance(stamp, datetime):
+                task["finished"] = stamp.replace(tzinfo=timezone.utc).astimezone(device_zone())
         columns.get(task.get("status"), columns["todo"]).append(task)
     return render_template("kanban.html", user=user, **columns)
 
@@ -100,24 +106,56 @@ def kanban_redirect():
     return redirect(url_for("tasks.index"))
 
 
+def task_fields(data, current=None):
+    current = current or {}
+    fields = {key: data[key] for key in ("title", "description", "priority", "status", "due_date", "reminder_time")
+              if key in data}
+    if not fields or any(not isinstance(v, str) for v in fields.values()):
+        raise ValueError("Invalid task details.")
+    if "title" in fields:
+        fields["title"] = fields["title"].strip()
+        if not fields["title"]:
+            raise ValueError("Enter a task title.")
+    if fields.get("priority", "medium") not in ("low", "medium", "high", "critical"):
+        raise ValueError("Choose a valid priority.")
+    if fields.get("status", "todo") not in STATUSES:
+        raise ValueError("Choose a valid task status.")
+    if "due_date" in fields:
+        try:
+            fields["due_date"] = datetime.strptime(fields["due_date"], "%Y-%m-%d") if fields["due_date"] else None
+        except ValueError:
+            raise ValueError("Choose a valid due date.") from None
+        if not fields["due_date"] and "reminder_time" not in fields:
+            fields["reminder_time"] = ""
+    if fields.get("reminder_time"):
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", fields["reminder_time"]):
+            raise ValueError("Choose a valid reminder time.")
+        if not fields.get("due_date", current.get("due_date")):
+            raise ValueError("Choose a due date for your reminder.")
+    return fields
+
+
+def limit_error():
+    return jsonify(error="You have two open tasks. Finish one or upgrade to add more.",
+                   upgrade_url=url_for("bundle.offer")), 402
+
+
 @task_bp.post("/tasks/add")
 @login_required
 def add():
-    title = request.form.get("title", "").strip()
-    if not title:
-        return jsonify(error="Enter a task title."), 400
     try:
+        fields = task_fields(request.form)
+        if "title" not in fields or fields.get("status", "todo") != "todo":
+            raise ValueError("Enter a title for a new to-do.")
         link, files = resources(request.form, request.files.getlist("attachments"))
-        due = datetime.strptime(request.form["due_date"], "%Y-%m-%d") if request.form.get("due_date") else None
     except ValueError as error:
         return jsonify(error=str(error)), 400
-    task = create_task(session["user_id"], title, request.form.get("description", ""),
-                       request.form.get("priority", "medium"), due)
-    task.update(website_url=link, attachments=files)
+    task = create_task(session["user_id"], fields["title"])
+    task.update(fields, website_url=link, attachments=files)
     import_saved_links(get_db(), get_current_user())
-    result = insert_with_limit(get_db().tasks, task)
+    result = insert_with_limit(get_db().tasks, task, OPEN_TASKS)
     if result is None:
-        return jsonify(error="Your free plan includes two saved tasks. Upgrade to add more.", upgrade_url=url_for("bundle.offer")), 402
+        return limit_error()
     return jsonify(status="ok", id=str(result.inserted_id))
 
 
@@ -177,18 +215,45 @@ def remove_file(task_id, file_id):
 @task_bp.post("/tasks/update/<task_id>")
 @login_required
 def update(task_id):
-    data = request.get_json(silent=True) or request.form
-    fields = {k: data[k] for k in ("status", "title", "description", "priority", "due_date") if k in data}
-    if any(not isinstance(value, str) for value in fields.values()) or ("status" in fields and fields["status"] not in STATUSES):
+    data = request.get_json(silent=True) if request.is_json else request.form
+    if not hasattr(data, "keys"):
         return jsonify(error="Invalid task details."), 400
-    if "due_date" in fields:
-        try:
-            fields["due_date"] = datetime.strptime(fields["due_date"], "%Y-%m-%d") if fields["due_date"] else None
-        except ValueError:
-            return jsonify(error="Invalid due date."), 400
-    fields["updated_at"] = datetime.utcnow()
-    if not get_db().tasks.update_one(owned(task_id), {"$set": fields}).matched_count:
+    tasks = get_db().tasks
+    query = owned(task_id)
+    current = tasks.find_one(query, {"status": 1, "updated_at": 1, "completed_at": 1, "due_date": 1})
+    if not current:
         abort(404)
+    try:
+        fields = task_fields(data, current)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+
+    # Only a transition to Done sets a completion time. Preserve the best
+    # timestamp available for older completed tasks before their first edit.
+    now = datetime.now(timezone.utc)
+    fields["updated_at"] = now
+    before = current.get("status")
+    after = fields.get("status", before)
+    query.update(status=before, updated_at=current.get("updated_at"))
+    update = {"$set": fields}
+    if after == "done":
+        update["$unset"] = {"free_slot": ""}
+        if before != "done":
+            fields["completed_at"] = now
+        elif not current.get("completed_at") and current.get("updated_at"):
+            fields["completed_at"] = current["updated_at"]
+    if before == "done" and after != "done":
+        update["$unset"] = {"completed_at": ""}
+        previous = current.get("completed_at") or current.get("updated_at")
+        if previous:
+            update["$push"] = {"previous_completions": previous}
+        result = reopen_task(tasks, query, update)
+        if result is None:
+            return limit_error()
+    else:
+        result = tasks.update_one(query, update)
+    if not result.matched_count:
+        return jsonify(error="This task changed. Refresh and try again."), 409
     return jsonify(status="ok")
 
 
@@ -206,7 +271,7 @@ def get_all():
     tasks = get_db().tasks.find({"user_id": ObjectId(session["user_id"])}, METADATA_ONLY).sort("created_at", -1)
     result = []
     for task in tasks:
-        row = {key: task.get(key, "") for key in ("title", "description", "priority", "status", "website_url")}
+        row = {key: task.get(key, "") for key in ("title", "description", "priority", "status", "website_url", "reminder_time")}
         for key in ("due_date", "created_at"):
             value = task.get(key)
             row[key] = value.strftime("%Y-%m-%d") if isinstance(value, datetime) else value or ""

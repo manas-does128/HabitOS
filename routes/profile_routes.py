@@ -75,3 +75,44 @@ def change_password():
     db.users.update_one({"_id": uid}, {"$set": {"password": hashed}})
     flash("Password changed successfully!", "success")
     return redirect(url_for("profile.index"))
+
+
+@profile_bp.get("/profile/export")
+@login_required
+def export_data():
+    """Only export user-owned planner fields, excluding credentials and file bytes."""
+    from datetime import timezone
+    from flask import jsonify
+    from utils.habit_days import device_zone
+
+    db = get_db()
+    query = {"user_id": ObjectId(session["user_id"])}
+    habit_fields = ("name", "description", "category", "resource_url", "days_of_week",
+                    "reminder_time", "created_at", "completions", "active", "archived_at")
+    task_fields = ("title", "description", "priority", "status", "website_url", "due_date",
+                   "reminder_time", "created_at", "updated_at", "completed_at", "previous_completions")
+
+    def serialize(value):
+        if isinstance(value, datetime):
+            return value.replace(tzinfo=timezone.utc).isoformat()
+        if isinstance(value, list):
+            return [serialize(v) for v in value]
+        return value
+
+    def rows(collection, fields):
+        projection = {field: 1 for field in fields}
+        if fields == task_fields:
+            projection.update({"attachments.name": 1, "attachments.size": 1})
+        for item in collection.find(query, projection):
+            row = {k: serialize(item[k]) for k in fields if k in item}
+            if isinstance(item.get("due_date"), datetime):
+                row["due_date"] = item["due_date"].date().isoformat()
+            if item.get("attachments"):
+                row["attachments"] = [{"name": f.get("name"), "size": f.get("size")} for f in item["attachments"]]
+            yield row
+
+    response = jsonify(time_zone=str(device_zone()), day_starts="02:00",
+                       habits=list(rows(db.habits, habit_fields)), tasks=list(rows(db.tasks, task_fields)))
+    response.headers["Content-Disposition"] = 'attachment; filename="HabitOS-data.json"'
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

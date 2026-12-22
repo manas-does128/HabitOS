@@ -1,8 +1,7 @@
 from flask import Blueprint, render_template, session, jsonify, request
 from utils.auth import login_required, get_current_user
-from utils.analytics import get_habit_chart_data, get_weekly_stats
-from utils.db import get_db
-from utils.habit_days import checkins, scheduled, today, tracking_date, utc_bounds
+from utils.analytics import analytics_habits, get_habit_chart_data, get_weekly_stats, completed_tasks_between, weekly_review
+from utils.habit_days import scheduled, today, tracking_date, utc_bounds
 from bson import ObjectId
 from datetime import datetime, timedelta
 
@@ -12,13 +11,14 @@ analytics_bp = Blueprint("analytics", __name__)
 @login_required
 def index():
     user = get_current_user()
-    stats = get_weekly_stats(session["user_id"])
-    habit_chart = get_habit_chart_data(session["user_id"])
-
-    monthly = get_habit_chart_data(session["user_id"], days=30)
+    uid = session["user_id"]
+    habits = analytics_habits(uid)
+    stats = get_weekly_stats(uid, habits)
+    habit_chart = get_habit_chart_data(uid, habits=habits)
+    monthly = get_habit_chart_data(uid, days=30, habits=habits)
 
     return render_template("analytics.html",
-        user=user, stats=stats, tracking_day=today().isoformat(),
+        user=user, stats=stats, review=weekly_review(uid, habits), tracking_day=today().isoformat(),
         habit_chart=habit_chart,
         monthly_labels=monthly["labels"], monthly_data=monthly["data"],
     )
@@ -26,9 +26,11 @@ def index():
 @analytics_bp.route("/analytics/data")
 @login_required
 def data():
+    uid = session["user_id"]
+    habits = analytics_habits(uid)
     return jsonify({
-        "habit_chart": get_habit_chart_data(session["user_id"]),
-        "stats": get_weekly_stats(session["user_id"])
+        "habit_chart": get_habit_chart_data(uid, habits=habits),
+        "stats": get_weekly_stats(uid, habits)
     })
 
 @analytics_bp.route("/analytics/day")
@@ -44,19 +46,12 @@ def day_analytics():
     except (ValueError, OverflowError):
         return jsonify({"error": "invalid date"}), 400
 
-    db = get_db()
     uid = ObjectId(session["user_id"])
-
-    habits = list(db.habits.find({"user_id": uid}))
-    for habit in habits:
-        habit["completed_dates"] = checkins(habit)
+    habits = analytics_habits(uid)
     counts = habit_counts(habits, day)
 
     # Tasks completed on this day
-    tasks_done = db.tasks.count_documents({
-        "user_id": uid, "status": "done",
-        "updated_at": {"$gte": start, "$lt": end}
-    })
+    tasks_done = completed_tasks_between(uid, start, end)
 
     return jsonify({
         "date": date_str,

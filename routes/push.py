@@ -68,6 +68,32 @@ def due(habit, zone, now, since):
             return local.strftime("%Y-%m-%dT%H:%M")
 
 
+def reminders(db, device, now):
+    zone = ZoneInfo(device["zone"])
+    query = {"user_id": device["owner"], "reminder_time": {"$type": "string", "$ne": ""}}
+    for habit in db.habits.find({**query, "active": True},
+                                {"name": 1, "days_of_week": 1, "reminder_time": 1}):
+        slot = due(habit, zone, now, device["since"])
+        if slot:
+            yield habit["_id"], slot, (habit.get("name") or "Habit").strip(), "/habits"
+
+    # A task alert is a single calendar appointment in the subscribing device's
+    # time zone. Include the previous date for retries just after midnight.
+    start = (now - timedelta(minutes=5)).astimezone(zone).date()
+    end = now.astimezone(zone).date()
+    dates = {"$gte": datetime.combine(start, datetime.min.time()),
+             "$lt": datetime.combine(end + timedelta(days=1), datetime.min.time())}
+    for task in db.tasks.find({**query, "status": {"$ne": "done"}, "due_date": dates},
+                              {"title": 1, "due_date": 1, "reminder_time": 1, "updated_at": 1}):
+        since = device["since"].replace(tzinfo=timezone.utc)
+        if isinstance(task.get("updated_at"), datetime):
+            modified = task["updated_at"].replace(tzinfo=timezone.utc, second=0, microsecond=0)
+            since = max(since, modified)
+        slot = due(task, zone, now, since)
+        if slot and slot[:10] == task["due_date"].date().isoformat():
+            yield "task-" + str(task["_id"]), slot, task["title"], "/tasks#task-" + str(task["_id"])
+
+
 @push.post("/push/dispatch")
 def dispatch():
     secret = os.getenv("REMINDER_CRON_SECRET", "")
@@ -78,26 +104,19 @@ def dispatch():
     now = datetime.now(timezone.utc)
     failed = sent = 0
     for device in db.push_devices.find():
-        zone = ZoneInfo(device["zone"])
-        for habit in db.habits.find({"user_id": device["owner"], "active": True,
-                                     "reminder_time": {"$type": "string", "$ne": ""}},
-                                    {"name": 1, "days_of_week": 1, "reminder_time": 1}):
-            slot = due(habit, zone, now, device["since"])
-            if not slot:
-                continue
-            key = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{device['_id']}/{habit['_id']}/{slot}"))
+        for item_id, slot, name, path in reminders(db, device, now):
+            key = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{device['_id']}/{item_id}/{slot}"))
             if db.push_receipts.find_one({"_id": key}):
                 continue
-            habit_name = (habit.get("name") or "Habit").strip()
             try:
                 response = requests.post("https://api.onesignal.com/notifications?c=push",
                     headers={"Authorization": "Key " + os.environ["ONESIGNAL_REST_API_KEY"]},
                     json={"app_id": os.environ["ONESIGNAL_APP_ID"],
                           "include_subscription_ids": [device["_id"]],
                           "idempotency_key": key, "ttl": 600,
-                          "headings": {"en": f"HabitOS · {habit_name}"},
-                          "contents": {"en": f"{habit_name} is due now. Tap to open HabitOS."},
-                          "url": "https://habitos-1.onrender.com/habits"}, timeout=6)
+                          "headings": {"en": f"HabitOS · {name}"},
+                          "contents": {"en": f"{name} is due now. Tap to open HabitOS."},
+                          "url": "https://habitos-1.onrender.com" + path}, timeout=6)
                 response.raise_for_status()
                 if not response.json().get("id"):
                     failed += 1

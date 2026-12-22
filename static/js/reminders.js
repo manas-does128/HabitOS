@@ -81,9 +81,12 @@
   function checkDue() {
     const now = new Date();
     const hhmm = now.toTimeString().slice(0, 5);
-    const dayKey = now.toISOString().slice(0, 10);
+    const dayKey = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
     habits().forEach(el => {
-      if (el.dataset.reminderTime === hhmm) notify(el.dataset.habitName || 'your habit', dayKey + '-' + el.dataset.reminderTime + '-' + (el.id || el.dataset.habitName));
+      const { taskDate, reminderTime, title, habitName, taskId } = el.dataset;
+      if (taskDate && taskDate !== dayKey) return;
+      if (reminderTime === hhmm) notify(habitName || title || 'your habit',
+        dayKey + '-' + reminderTime + '-' + (taskId || el.id || habitName));
     });
   }
   async function enable() {

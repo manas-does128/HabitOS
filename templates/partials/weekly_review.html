@@ -1,0 +1,48 @@
+{% set recent, prior = review.recent, review.prior %}
+<section class="week-review" id="weekly-review" aria-labelledby="week-heading">
+    <header>
+        <h2 id="week-heading">Your weekly review</h2>
+        <span>{{ review.days[0].day.strftime('%b %d') }} – {{ review.days[-1].day.strftime('%b %d') }}</span>
+    </header>
+    <div class="week-body">
+        <div>
+            {% if recent.rate is not none %}
+            <p class="week-score"><strong>{{ recent.rate }}%</strong> of habits completed</p>
+            {% if prior.rate is not none %}
+            <p class="week-compare">{{ 'Up' if recent.rate > prior.rate else 'Down' if recent.rate < prior.rate else 'Unchanged' }}{% if recent.rate != prior.rate %} {{ (recent.rate - prior.rate)|abs }} percentage {{ 'point' if (recent.rate - prior.rate)|abs == 1 else 'points' }}{% endif %} from the previous week ({{ prior.rate }}%).</p>
+            {% else %}
+            <p class="week-compare">Your first week of activity sets a starting point.</p>
+            {% endif %}
+            {% else %}
+            <p class="week-score">No habits scheduled in these seven days.</p>
+            {% endif %}
+            <p class="week-totals">{{ recent.done }} done · {{ recent.missed }} missed · {{ recent.tasks }} {{ 'task' if recent.tasks == 1 else 'tasks' }} finished</p>
+        </div>
+        <div class="week-trace" aria-label="Daily habit check-ins">
+            {% for row in review.days %}
+            {% set total = row.done + row.missed %}
+            <div title="{{ row.day.strftime('%b %d') }} · {{ row.done }} done, {{ row.missed }} missed">
+                <span>{{ row.day.strftime('%a') }}</span>
+                <span class="week-dial{{ ' rest-day' if not total }}" style="--done:{{ (100 * row.done / total)|round if total else 0 }}%">
+                    <span>{{ '%s/%s'|format(row.done,total) if total else '–' }}</span>
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <footer>
+        {% if review.focus %}
+        <p>You missed <strong>{{ review.focus.name }}</strong> {{ 'once' if review.focus.missed == 1 else (review.focus.missed|string + ' times') }}. Try moving its reminder to a time you usually have free.</p>
+        <a href="{{ url_for('habits.index') }}">Adjust schedule →</a>
+        {% elif recent.done and not recent.missed %}
+        <p>You checked off every scheduled habit. Keep the same rhythm this week.</p>
+        <a href="{{ url_for('dashboard.index') }}">Open today →</a>
+        {% elif recent.rate is none %}
+        <p>Pick a habit and the days you want to practice. Rest days stay out of your score.</p>
+        <a href="{{ url_for('habits.index') }}">Plan habits →</a>
+        {% else %}
+        <p>Choose one habit to focus on today.</p><a href="{{ url_for('dashboard.index') }}">Open today →</a>
+        {% endif %}
+    </footer>
+    <small>You finished {{ prior.tasks }} {{ 'task' if prior.tasks == 1 else 'tasks' }} the week before. A dash marks a day off. Your review updates at 2 AM.</small>
+</section>

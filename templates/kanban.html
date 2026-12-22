@@ -75,27 +75,27 @@
 </div>
 
 <!-- Add Task Modal -->
-{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two saved tasks. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
-<div class="modal-overlay" id="addTaskModal">
+{% if not paid_plan %}<p class="page-subtitle">Free plan · two active habits and two open tasks. Completing a task frees a slot. <a href="{{ url_for('bundle.offer') }}">Upgrade for more</a>.</p>{% endif %}
+<div class="modal-overlay" id="addTaskModal" role="dialog" aria-modal="true" aria-labelledby="taskHeading">
     <div class="modal">
         <div class="modal-header">
-            <h3>New Task</h3>
-            <button onclick="closeModal('addTaskModal')">×</button>
+            <h3 id="taskHeading">New task</h3>
+            <button aria-label="Close" onclick="closeModal('addTaskModal')">×</button>
         </div>
         <div id="addTaskForm">
             <div class="form-group">
-                <label>Title *</label>
+                <label for="taskTitle">Title *</label>
                 <input type="text" id="taskTitle" placeholder="Task title...">
             </div>
             <div class="form-group">
-                <label>Description</label>
+                <label for="taskDesc">Description</label>
                 <textarea id="taskDesc" placeholder="Optional details..."></textarea>
             </div>
-            <div class="form-group"><label for="taskUrl">Website link</label><input type="url" id="taskUrl" placeholder="https://"></div>
-            <div class="form-group"><label for="taskFiles">Attachments</label><input type="file" id="taskFiles" multiple><small>Up to 5 files · 5 MB each · 8 MB total</small></div>
+            <div class="form-group" data-new-only><label for="taskUrl">Website link</label><input type="url" id="taskUrl" placeholder="https://"></div>
+            <div class="form-group" data-new-only><label for="taskFiles">Attachments</label><input type="file" id="taskFiles" multiple><small>Up to 5 files · 5 MB each · 8 MB total</small></div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Priority</label>
+                    <label for="taskPriority">Priority</label>
                     <select id="taskPriority">
                         <option value="low">Low</option>
                         <option value="medium" selected>Medium</option>
@@ -104,10 +104,16 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Due Date</label>
+                    <label for="taskDue">Due Date</label>
                     <input type="date" id="taskDue">
                 </div>
             </div>
+            <div class="form-group">
+                <label for="taskReminder">Remind me on the due date</label>
+                <input type="time" id="taskReminder" aria-describedby="reminderNote">
+                <small id="reminderNote">Optional · Uses each device’s local time. Turn on Reminders on the devices you want to hear from.</small>
+            </div>
+            <p id="taskError" role="alert"></p>
             <div class="modal-actions">
                 <button onclick="closeModal('addTaskModal')" class="btn-secondary">Cancel</button>
                 <button onclick="addTask()" class="btn-primary">Add Task</button>
@@ -116,6 +122,6 @@
     </div>
 </div>
 
-<script src="{{ url_for('static', filename='js/kanban.js', v=4) }}"></script>
+<script src="{{ url_for('static', filename='js/kanban.js', v=5) }}"></script>
 </div>
 {% endblock %}

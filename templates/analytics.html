@@ -520,19 +520,20 @@
         <div class="stat-icon">✓</div>
         <div class="stat-info">
             <span class="stat-value">{{ stats.completed_this_week }}</span>
-            <span class="stat-label">This Week</span>
+            <span class="stat-label">Check-ins · 7 days</span>
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">▦</div>
         <div class="stat-info">
             <span class="stat-value">{{ stats.tasks_done }}</span>
-            <span class="stat-label">Tasks Done</span>
+            <span class="stat-label">Tasks done · all time</span>
         </div>
     </div>
 </div>
 
 <div class="ana-wrap">
+    {% include "partials/weekly_review.html" %}
 
     <!-- ══ ROW 1: Section label ══ -->
     <div class="ana-section-hdr">
