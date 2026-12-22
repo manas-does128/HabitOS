@@ -28,7 +28,6 @@ def create_app():
     app.config["RESEND_API_KEY"] = os.getenv("RESEND_API_KEY", "")
     app.config["RESEND_FROM_EMAIL"] = os.getenv("RESEND_FROM_EMAIL", "")
     app.config["AUTH_PROVIDER"] = os.getenv("AUTH_PROVIDER", "legacy")
-    app.config["ADMIN_ANALYTICS_EMAIL"] = os.getenv("ADMIN_ANALYTICS_EMAIL", "").strip().lower()
     app.config["FIREBASE_API_KEY"] = os.getenv("FIREBASE_API_KEY", "")
     app.config["FIREBASE_PROJECT_ID"] = os.getenv("FIREBASE_PROJECT_ID", "")
     app.config["FIREBASE_GOOGLE_ENABLED"] = os.getenv("FIREBASE_GOOGLE_ENABLED", "").lower() == "true"
@@ -51,7 +50,6 @@ def create_app():
     from routes.habit_routes import habit_bp
     from routes.task_routes import task_bp
     from routes.analytics_routes import analytics_bp
-    from routes.admin_analytics import admin_bp
     from routes.profile_routes import profile_bp
 
     from routes.push import push
@@ -61,7 +59,6 @@ def create_app():
     app.register_blueprint(habit_bp)
     app.register_blueprint(task_bp)
     app.register_blueprint(analytics_bp)
-    app.register_blueprint(admin_bp)
     from routes.bundle_routes import bundle_bp
     app.register_blueprint(bundle_bp)
     app.register_blueprint(profile_bp)

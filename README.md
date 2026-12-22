@@ -116,22 +116,6 @@ Tracking days begin at 2 AM local time. The report uses current schedules and
 creation/archive dates. Older completed tasks without an exact completion time
 use their last known update. Profile exports include attachment metadata only.
 
-## Owner analytics
-
-Set `ADMIN_ANALYTICS_EMAIL` to one verified Firebase account on the server.
-Only that account can open **Profile → Admin analytics** at `/admin/analytics`.
-An empty setting disables access and activity collection. Payment reviewer
-permissions do not grant access.
-
-Daily usage counts one signed-in account per day starting at 2 AM in Asia/Kolkata.
-Opening the planner, resuming it on another day or making a tracked change counts.
-Sign-in, automatic requests and public page visits alone do not. The report excludes
-the owner, shows one usage status per username for each day and keeps promotional
-access separate from paid orders. The daily collection stores account IDs, day
-and feature flags with a 75-day expiry. It contains no planner text or sign-in log.
-The seven-day return rate includes accounts created since tracking began whose
-seventh day has finished within the last 30 days. Day 1 and 30 follow the same rule.
-
 ## Deployment options
 
 ### HabitOS Plus

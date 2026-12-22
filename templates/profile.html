@@ -26,9 +26,6 @@
       </div>
       {% if user.bio %}<p class="user-bio">{{ user.bio }}</p>{% endif %}
     </div>
-    {% if can_view_admin is defined and can_view_admin(user) %}
-    <a class="btn-secondary" style="margin-top:16px;width:100%" href="{{ url_for('admin.index') }}">Admin analytics →</a>
-    {% endif %}
     <div class="content-card" style="margin-top:16px;">
       <div class="content-card-header"><h3>About you</h3></div>
       <form method="POST" action="{{ url_for('profile.update') }}">
