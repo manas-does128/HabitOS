@@ -24,7 +24,7 @@
         <option value="todo">To do</option>
         <option value="started">Started</option>
         <option value="in_progress">In progress</option>
-        <option value="done">Done</option>
+        <option value="done"{% if request.args.get('status') == 'done' %} selected{% endif %}>Done</option>
     </select>
 </div>
 <div id="noMatches" class="board-message" role="status" hidden>No matching tasks. <button type="button">Clear filters</button></div>

@@ -11,8 +11,7 @@
     <div>
         <div class="date-line" id="dashDate" title="A new day starts at 2 AM local time">{{ tracking_day.strftime('%A, %b %d') }}</div>
         <h1 class="page-title">Today</h1>
-        {% set planned = total_habits + today_tasks|length %}
-        {% set tasks_done_today = today_tasks|selectattr("status", "equalto", "done")|list|length %}
+        {% set planned = total_habits + due_today %}
         {% set completed = habits_done_today + tasks_done_today %}
         <div class="daily-progress" aria-live="polite">
             {% if planned %}
@@ -45,8 +44,8 @@
     <div class="stat-card">
         <div class="stat-icon">{{ icon("list",22) }}</div>
         <div class="stat-info">
-            <span class="stat-value" id="sv-tasks">{{ tasks_done_today }}<small style="font-size:14px;opacity:0.7">/{{ today_tasks|length }}</small></span>
-            <span class="stat-label">Tasks today</span>
+            <span class="stat-value" id="sv-tasks">{{ tasks_done_today }}<small style="font-size:14px;opacity:0.7">/{{ due_today }}</small></span>
+            <span class="stat-label">Due today</span>
         </div>
     </div>
 </div>
@@ -111,23 +110,24 @@
 
     <div class="content-card" data-today-widget="tasks">
         <div class="content-card-header">
-            <h3>Tasks <small>{{ today_tasks|length }}</small></h3>
+            <h3>Open tasks <small>{{ open_tasks|length }}</small></h3>
             <a href="{{ url_for('tasks.index') }}" class="see-all">See all →</a>
         </div>
-        {% if today_tasks %}
+        {% if open_tasks %}
         <div class="task-list">
-            {% for task in today_tasks %}
-            {% set done = task.status == 'done' %}
-            <div class="task-item priority-{{ task.priority }}{% if done %} completed{% endif %}">
+            {% for task in open_tasks %}
+            <div class="task-item priority-{{ task.priority }}">
                 <div class="task-info">
                     <span class="task-title">{{ task.title }}</span>
-                    <span class="task-status">{{ icon('flag',14) }} {{ task.priority|capitalize }} · {{ 'To do' if task.status == 'todo' else task.status.replace('_',' ')|capitalize }}</span>
+                    <span class="task-status">{{ icon('flag',14) }} {{ task.priority|capitalize }} · {{ 'To do' if task.status == 'todo' else task.get('status','todo').replace('_',' ')|capitalize }}
+                        {% if task.due_day %} · {% if task.due_day == tracking_day %}Due today{% else %}{{ 'Overdue' if task.due_day < tracking_day else 'Due' }} {{ task.due_day.strftime('%b %d, %Y') }}{% endif %}{% endif %}
+                    </span>
                 </div>
                 {% if task.website_url %}
                 <a class="visit" href="{{ task.website_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open link for {{ task.title }}">{{ icon('external',18) }}</a>
                 {% endif %}
                 <label class="habit-checkbox task-checkbox">
-                    <input type="checkbox" aria-label="{{ 'Move to To do' if done else 'Complete task' }}: {{ task.title }}" {% if done %}checked{% endif %}
+                    <input type="checkbox" aria-label="Complete task: {{ task.title }}"
                         data-task-update="{{ url_for('tasks.update', task_id=task._id) }}">
                     <span class="checkmark"></span>
                 </label>
@@ -136,9 +136,12 @@
         </div>
         {% else %}
         <div class="empty-state">
-            <p>No tasks due today.</p>
+            <p>No open tasks.</p>
             <a href="{{ url_for('tasks.index') }}" class="btn-primary btn-sm">Add Tasks</a>
         </div>
+        {% endif %}
+        {% if tasks_done %}
+        <a class="see-all" href="{{ url_for('tasks.index', status='done') }}">View completed tasks ({{ tasks_done }}) →</a>
         {% endif %}
     </div>
 </div>

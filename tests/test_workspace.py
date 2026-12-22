@@ -59,3 +59,20 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn('data-task-update="' + endpoint + '"', html)
         self.assertEqual(self.client.post(endpoint, json={'status':'done'}).status_code, 200)
         self.assertIn('1 of 2 complete', self.client.get('/dashboard').get_data(as_text=True))
+
+    def test_dashboard_open_tasks_across_dates_and_completed_history(self):
+        day = datetime.combine(today(), datetime.min.time())
+        for title, due, status in [('Late work', day-timedelta(days=1), 'started'),
+                                   ('Future work', day+timedelta(days=2), 'in_progress'),
+                                   ('Unscheduled work', None, 'todo'), ('Finished work', day, 'done')]:
+            self.db.tasks.insert_one(dict(user_id=self.uid, title=title, due_date=due,
+                                          priority='medium', status=status, created_at=day))
+        html = self.client.get('/dashboard').get_data(as_text=True)
+        self.assertLess(html.index('Late work'), html.index('Future work'))
+        self.assertLess(html.index('Future work'), html.index('Unscheduled work'))
+        self.assertNotIn('Finished work', html)
+        self.assertIn('1 of 1 complete', html)
+        self.assertIn('/tasks?status=done', html)
+        board = self.client.get('/tasks?status=done').get_data(as_text=True)
+        self.assertIn('Finished work', board)
+        self.assertIn('value="done" selected', board)

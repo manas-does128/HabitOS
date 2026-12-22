@@ -4,7 +4,7 @@ from utils.analytics import get_habit_chart_data
 from utils.db import get_db
 from routes.task_routes import safe_link
 from bson import ObjectId
-from datetime import datetime, timedelta
+from datetime import datetime
 from models.habit_model import is_completed_today, get_completion_rate
 from utils.habit_days import checkins, scheduled, streaks, today
 
@@ -30,29 +30,38 @@ def index():
 
     current_streak, _ = streaks(all_habits)
 
-    tasks       = list(db.tasks.find({"user_id": uid}, {"attachments.data": 0}).sort("created_at", -1).limit(5))
-    tasks_todo  = db.tasks.count_documents({"user_id": uid, "status": {"$in": ["todo","started","in_progress"]}})
-    tasks_done  = db.tasks.count_documents({"user_id": uid, "status": "done"})
-
-    # Task due dates are stored as date-only values at midnight.
-    due_day = datetime.combine(today(), datetime.min.time())
-    today_tasks = list(db.tasks.find({"user_id": uid, "due_date": {"$gte": due_day, "$lt": due_day + timedelta(days=1)}}, {"attachments.data": 0}).sort("created_at", -1))
-
-    for task in today_tasks:
+    # The list spans every due date. Daily progress still counts only tasks due today.
+    day = today()
+    open_tasks = []
+    due_today = done_today = tasks_done = 0
+    fields = {key: 1 for key in ("title", "status", "priority", "due_date", "website_url")}
+    for task in db.tasks.find({"user_id": uid}, fields).sort("created_at", -1):
+        due = task.get("due_date")
+        task["due_day"] = due.date() if isinstance(due, datetime) else None
+        done = task.get("status") == "done"
+        if task["due_day"] == day:
+            due_today += 1
+            done_today += int(done)
+        if done:
+            tasks_done += 1
+            continue
         task["website_url"] = safe_link(task.get("website_url"))
+        open_tasks.append(task)
+    open_tasks.sort(key=lambda task: task["due_day"] or datetime.max.date())
 
     habit_chart = get_habit_chart_data(session["user_id"])
 
     return render_template("dashboard.html",
         user=user,
-        tracking_day=today(),
+        tracking_day=day,
         habits=todays_habits,           # only today's scheduled habits
         total_habits=len(todays_habits),
         habits_done_today=habits_done_today,
         current_streak=current_streak,
-        tasks=tasks,
-        today_tasks=today_tasks,
-        tasks_todo=tasks_todo,
+        open_tasks=open_tasks,
+        due_today=due_today,
+        tasks_done_today=done_today,
+        tasks_todo=len(open_tasks),
         tasks_done=tasks_done,
         habit_chart=habit_chart,
     )
