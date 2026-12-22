@@ -21,7 +21,7 @@ def csrf_token():
 def csrf_valid():
     expected = session.get("auth_csrf", "")
     supplied = request.form.get("auth_csrf", "")
-    return bool(expected and supplied and secrets.compare_digest(expected, supplied))
+    return bool(expected and supplied and supplied.isascii() and secrets.compare_digest(expected, supplied))
 
 
 def limited(identifier):
@@ -73,6 +73,9 @@ def _link(user):
     db = get_db()
     uid, email = user["localId"], user["email"].strip().lower()
     existing = find_user(email)
+    linked_user = db.users.find_one({"firebase_uid": uid}, {"_id": 1})
+    if linked_user and (not existing or linked_user["_id"] != existing["_id"]):
+        raise firebase.AuthError("ACCOUNT_CONFLICT")
     if existing:
         linked = existing.get("firebase_uid")
         if linked and linked != uid:
@@ -94,6 +97,28 @@ def _link(user):
         "settings": {"theme": "dark", "notifications": True},
     }}, upsert=True)
     return db.users.find_one({"_id": document_id})
+
+
+def _start_session(remote):
+    local = _link(remote)
+    session.clear()
+    session.permanent = True
+    session.update(user_id=str(local["_id"]), username=local["username"], auth_provider="firebase")
+    return url_for("dashboard.index")
+
+
+def google_login():
+    if not csrf_valid():
+        return {"error": "Your sign-in page expired. Refresh it and try again."}, 400
+    try:
+        if limited("google:" + session["auth_csrf"]):
+            raise firebase.AuthError("TOO_MANY_ATTEMPTS_TRY_LATER")
+        remote = firebase.google_account(request.form.get("id_token", ""))
+        return {"redirect": _start_session(remote)}
+    except firebase.AuthError as error:
+        if error.code == "INVALID_ID_TOKEN":
+            return {"error": "Please choose a verified Google account and try again."}, 401
+        return {"error": _message(error)}, 503 if error.code == "UNAVAILABLE" else 400
 
 
 def login():
@@ -132,11 +157,7 @@ def login():
             else:
                 flash("Verify your email first. Check your inbox and Spam, or enter your password and choose Resend below.", "warning")
             return render_template("login.html", unverified_email=email)
-        local = _link(remote)
-        session.clear()
-        session.permanent = True
-        session.update(user_id=str(local["_id"]), username=local["username"], auth_provider="firebase")
-        return redirect(url_for("dashboard.index"))
+        return redirect(_start_session(remote))
     except firebase.AuthError as error:
         flash(_message(error), "danger")
         return render_template("login.html"), 503 if error.code == "UNAVAILABLE" else 400

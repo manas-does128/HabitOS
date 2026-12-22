@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Register — HabitOS{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css', v=2) }}">
 {% endblock %}
 {% block auth_content %}
 <div class="auth-page">
@@ -30,8 +30,8 @@
         {% endwith %}
         <div class="auth-card">
             <h2>Create Account</h2>
-            <p class="auth-card-sub">Verify your email before signing in.</p>
-            <p class="auth-card-sub">Keep your habits, tasks and links in one place.</p>
+            {% include "partials/google_login.html" %}
+            <p class="auth-card-sub">If you sign up with a password, check your inbox to verify your email.</p>
             <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
                 {% if firebase_enabled %}<input type="hidden" name="auth_csrf" value="{{ auth_csrf_token() }}">{% endif %}
                 <div class="form-group input-animated">

@@ -1,6 +1,11 @@
-"""Firebase's HTTPS password API; no admin key or browser token storage needed."""
+"""Firebase password API and verification of Google sign-in from the web SDK."""
+from functools import partial
+import time
 import requests
 from flask import current_app
+from google.auth import exceptions as google_errors
+from google.auth.transport.requests import Request
+from google.oauth2 import id_token
 
 
 class AuthError(Exception):
@@ -11,6 +16,10 @@ class AuthError(Exception):
 
 def enabled():
     return current_app.config.get("AUTH_PROVIDER") == "firebase"
+
+
+def google_enabled():
+    return enabled() and current_app.config.get("FIREBASE_GOOGLE_ENABLED", False)
 
 
 def call(action, payload):
@@ -53,6 +62,37 @@ def account(token):
     if user.get("disabled") or not user.get("localId") or not user.get("email"):
         raise AuthError("INVALID_ID_TOKEN")
     return user
+
+
+def google_account(token):
+    """Accept a fresh Firebase Google login for this project, never a client-supplied email."""
+    project = current_app.config["FIREBASE_PROJECT_ID"]
+    if not token or len(token) > 16384 or token.count(".") != 2:
+        raise AuthError("INVALID_ID_TOKEN")
+    try:
+        with requests.Session() as http:
+            transport = partial(Request(session=http), timeout=(3, 6))
+            claims = id_token.verify_firebase_token(token, transport, audience=project)
+    except google_errors.TransportError:
+        raise AuthError("UNAVAILABLE") from None
+    except (ValueError, TypeError, KeyError, AttributeError, google_errors.GoogleAuthError):
+        raise AuthError("INVALID_ID_TOKEN") from None
+    authenticated = claims.get("auth_time")
+    if (claims.get("iss") != f"https://securetoken.google.com/{project}"
+            or claims.get("aud") != project or not claims.get("sub")
+            or not isinstance(claims.get("firebase"), dict)
+            or claims["firebase"].get("sign_in_provider") != "google.com"
+            or claims.get("email_verified") is not True
+            or not isinstance(authenticated, int) or not -30 <= time.time() - authenticated <= 300):
+        raise AuthError("INVALID_ID_TOKEN")
+    # Check current state too, since the account could have been disabled or changed.
+    remote = account(token)
+    if (remote["localId"] != claims["sub"] or remote.get("emailVerified") is not True
+            or remote["email"].lower() != str(claims.get("email", "")).lower()
+            or not any(p.get("providerId") == "google.com" for p in remote.get("providerUserInfo", []))
+            or authenticated < int(remote.get("validSince", 0))):
+        raise AuthError("INVALID_ID_TOKEN")
+    return remote
 
 
 def send_verification(token):

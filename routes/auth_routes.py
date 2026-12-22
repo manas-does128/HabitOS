@@ -42,6 +42,15 @@ def login():
         flash("Invalid credentials. Check your email/username and password.", "danger")
     return render_template("login.html")
 
+@auth_bp.post("/auth/google")
+def google_login():
+    if not firebase_auth.google_enabled():
+        return {"error": "Google sign-in is unavailable. Use your email and password."}, 404
+    if "user_id" in session:
+        return {"redirect": url_for("dashboard.index")}
+    return firebase_routes.google_login()
+
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if firebase_auth.enabled():

@@ -134,6 +134,23 @@ reset is available from **Forgot password?**. No Resend credentials or SMTP setu
 used when Firebase authentication is enabled. Switching back to legacy auth does not
 restore removed password hashes; keep Firebase configured for migrated accounts.
 
+### Continue with Google
+
+In the same Firebase project, enable Google under Authentication → Sign-in method,
+choose a support email, and authorize the production hostname. Keep the setting
+to link accounts using the same email. Set `FIREBASE_GOOGLE_ENABLED=true` and
+redeploy to enable the button on both login and registration. Leave the setting
+off to keep email sign-in only. The browser SDK uses the project's public
+[Firebase web API key](https://firebase.google.com/docs/projects/api-keys)
+from `FIREBASE_API_KEY`. Only use a Firebase browser key restricted to Firebase
+APIs here. No service account, OAuth client secret or private key is needed.
+
+The popup keeps Firebase credentials in memory. HabitOS verifies the Firebase
+ID token and checks the current account before issuing its usual session.
+Google must confirm the email and the project and Firebase user ID must match.
+Existing users should select the Google account with their HabitOS email.
+If a popup is blocked, allow popups for HabitOS or use the email form.
+
 Run auth regression checks without production credentials:
 `python -m pip install -r requirements-dev.txt` then
 `python -m unittest discover -s tests -v`. These use a mock database/provider and

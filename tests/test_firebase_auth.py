@@ -1,4 +1,5 @@
 import os
+import time
 import unittest
 from unittest.mock import patch, Mock
 from datetime import datetime
@@ -185,6 +186,128 @@ class AuthTest(unittest.TestCase):
         self.assertEqual(self.sign_in().status_code,503)
         with self.client.session_transaction() as s:
             self.assertNotIn('user_id',s)
+
+
+class GoogleLoginTest(unittest.TestCase):
+    def setUp(self):
+        with patch('app.init_db'):
+            self.app = create_app()
+        self.app.config.update(TESTING=True, SESSION_COOKIE_SECURE=False, AUTH_PROVIDER='firebase',
+                               FIREBASE_GOOGLE_ENABLED=True, FIREBASE_PROJECT_ID='test-project',
+                               FIREBASE_API_KEY='web-key')
+        self.db = mongomock.MongoClient().habitos
+        db_patch = patch.object(db_module.mongo, 'db', self.db)
+        db_patch.start()
+        self.addCleanup(db_patch.stop)
+        self.client = self.app.test_client()
+        self.email = 'learner@example.com'
+        self.claims = dict(sub='uid-1', email=self.email, email_verified=True, auth_time=int(time.time()),
+                           firebase={'sign_in_provider':'google.com'}, aud='test-project',
+                           iss='https://securetoken.google.com/test-project')
+        self.remote = dict(localId='uid-1', email=self.email, emailVerified=True, displayName='Learner',
+                           providerUserInfo=[{'providerId':'google.com'}])
+        verifier = patch('utils.firebase_auth.id_token.verify_firebase_token', return_value=self.claims)
+        provider = patch('utils.firebase_auth.call', return_value={'users':[self.remote]})
+        self.verify = verifier.start()
+        self.call = provider.start()
+        self.addCleanup(verifier.stop)
+        self.addCleanup(provider.stop)
+        self.client.get('/login')
+        with self.client.session_transaction() as s:
+            self.data = {'auth_csrf':s['auth_csrf'], 'id_token':'test.firebase.token'}
+
+    def post(self, **extra):
+        return self.client.post('/auth/google', data={**self.data, **extra})
+
+    def test_both_pages_and_feature_switch(self):
+        for page in ('/login', '/register'):
+            html = self.client.get(page).data
+            self.assertIn(b'Continue with Google', html)
+            self.assertIn(b'type="password"', html)
+        for provider, flag in [('firebase', False), ('legacy', True)]:
+            self.app.config.update(AUTH_PROVIDER=provider, FIREBASE_GOOGLE_ENABLED=flag)
+            html = self.client.get('/login').data
+            self.assertNotIn(b'Continue with Google', html)
+            self.assertNotIn(b'web-key', html)
+            self.assertEqual(self.post().status_code, 404)
+        self.verify.assert_not_called()
+
+    def test_google_registration_and_returning_sign_in(self):
+        for _ in range(2):
+            response = self.post(email='ignored@example.org', user_id='ignored')
+            self.assertEqual(response.json, {'redirect':'/dashboard'})
+            self.assertEqual(response.headers['Cache-Control'], 'no-store')
+            self.assertEqual(self.verify.call_args.kwargs['audience'], 'test-project')
+            self.call.assert_called_with('lookup', {'idToken':'test.firebase.token'})
+            user = self.db.users.find_one({'email':self.email})
+            self.assertTrue(user['email_verified'])
+            self.assertEqual(user['firebase_uid'], 'uid-1')
+            with self.client.session_transaction() as s:
+                self.assertEqual(s['user_id'], str(user['_id']))
+                self.assertEqual(s['auth_provider'], 'firebase')
+                self.assertNotIn('test.firebase.token', str(s))
+                self.assertNotIn('auth_csrf', s)
+            self.client.get('/logout')
+            self.client.get('/register')
+            with self.client.session_transaction() as s:
+                self.data['auth_csrf'] = s['auth_csrf']
+        self.assertEqual(self.db.users.count_documents({}), 1)
+
+    def test_preserves_existing_account_history_and_plan(self):
+        uid = self.db.users.insert_one(dict(email=self.email, username='Original', firebase_uid='uid-1')).inserted_id
+        self.db.habits.insert_one({'user_id':uid, 'completions':['2026-12-22']})
+        self.db.tasks.insert_one({'user_id':uid, 'title':'Read'})
+        self.db.bundle_orders.insert_one({'_id':'live:' + str(uid), 'status':'paid'})
+        self.assertEqual(self.post().status_code, 200)
+        with self.client.session_transaction() as s:
+            self.assertEqual(s['username'], 'Original')
+            self.assertEqual(s['user_id'], str(uid))
+            self.assertEqual(self.db.habits.find_one({'user_id':uid})['completions'], ['2026-12-22'])
+            self.assertEqual(self.db.tasks.find_one({'user_id':uid})['title'], 'Read')
+            self.assertEqual(self.db.bundle_orders.find_one({'_id':'live:' + s['user_id']})['status'], 'paid')
+
+    def test_no_account_switch_or_merge_on_conflict(self):
+        for email, uid in [(self.email, 'other'), ('different@example.com', 'uid-1')]:
+            self.db.users.insert_one(dict(email=email, username='Original', firebase_uid=uid))
+            self.assertEqual(self.post().status_code, 400)
+            self.assertEqual(self.db.users.count_documents({}), 1)
+            self.assertEqual(self.db.users.find_one()['firebase_uid'], uid)
+            self.db.users.delete_many({})
+        with self.client.session_transaction() as s:
+            self.assertNotIn('user_id', s)
+
+    def test_rejects_bad_forms_before_token_verification(self):
+        self.assertEqual(self.client.get('/auth/google').status_code, 405)
+        self.assertEqual(self.post(auth_csrf='wrong').status_code, 400)
+        self.assertEqual(self.post(id_token='').status_code, 401)
+        self.verify.assert_not_called()
+        self.call.assert_not_called()
+
+    def test_rejects_untrusted_stale_or_unverified_claims(self):
+        for override in [dict(email_verified=False), dict(email_verified='false'), dict(aud='other'),
+                         dict(iss='wrong'), dict(firebase={'sign_in_provider':'password'}),
+                         dict(auth_time=int(time.time())-600)]:
+            self.verify.return_value = {**self.claims, **override}
+            self.assertEqual(self.post().status_code, 401)
+        self.verify.side_effect = ValueError('private-token')
+        response = self.post()
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn(b'private-token', response.data)
+        self.call.assert_not_called()
+        with self.client.session_transaction() as s:
+            self.assertNotIn('user_id', s)
+
+    def test_requires_current_verified_matching_google_account(self):
+        for override in [dict(emailVerified=False), dict(disabled=True), dict(localId='different'),
+                         dict(email='other@example.com'), dict(providerUserInfo=[]),
+                         dict(validSince=str(int(time.time())+60))]:
+            self.call.return_value = {'users':[{**self.remote, **override}]}
+            self.assertEqual(self.post().status_code, 401)
+        self.call.side_effect = firebase.AuthError('UNAVAILABLE')
+        self.assertEqual(self.post().status_code, 503)
+        self.assertEqual(self.db.users.count_documents({}), 0)
+        with self.client.session_transaction() as s:
+            self.assertNotIn('user_id', s)
 
 
 class TransportTest(unittest.TestCase):

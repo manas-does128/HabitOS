@@ -30,6 +30,7 @@ def create_app():
     app.config["AUTH_PROVIDER"] = os.getenv("AUTH_PROVIDER", "legacy")
     app.config["FIREBASE_API_KEY"] = os.getenv("FIREBASE_API_KEY", "")
     app.config["FIREBASE_PROJECT_ID"] = os.getenv("FIREBASE_PROJECT_ID", "")
+    app.config["FIREBASE_GOOGLE_ENABLED"] = os.getenv("FIREBASE_GOOGLE_ENABLED", "").lower() == "true"
     if app.config["AUTH_PROVIDER"] not in {"legacy", "firebase"}:
         raise ValueError("Invalid AUTH_PROVIDER")
     if app.config["AUTH_PROVIDER"] == "firebase":
