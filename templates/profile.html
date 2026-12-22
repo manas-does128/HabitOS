@@ -17,28 +17,23 @@
 
   <!-- Profile Card -->
   <div>
-    <div class="content-card" style="text-align:center; padding: 32px 24px;">
-      <div style="width:80px;height:80px;color:var(--on-solid);background:linear-gradient(135deg,var(--purple),var(--blue));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;margin:0 auto 16px;">
-        {{ user.username[0]|upper }}
+    <div class="content-card identity">
+      <div class="monogram" aria-hidden="true">{{ user.username[0]|upper }}</div>
+      <div>
+        <h2>{{ user.username }}</h2>
+        <p>{{ user.email }}</p>
+        {% if user.created_at %}<small>Joined {{ user.created_at.strftime('%B %Y') }}</small>{% endif %}
       </div>
-      <h2 style="font-size:20px;font-weight:800;margin-bottom:4px;">{{ user.username }}</h2>
-      <p style="color:var(--text-muted);font-size:14px;margin-bottom:8px;">{{ user.email }}</p>
-      {% if user.bio %}
-      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px;">{{ user.bio }}</p>
-      {% endif %}
-      <p style="color:var(--text-muted);font-size:12px;font-family:'Space Mono',monospace;">
-        Joined {{ user.created_at.strftime('%B %Y') if user.created_at else 'Recently' }}
-      </p>
+      {% if user.bio %}<p class="user-bio">{{ user.bio }}</p>{% endif %}
     </div>
-
     <div class="content-card" style="margin-top:16px;">
-      <div class="content-card-header"><h3>Update Profile</h3></div>
+      <div class="content-card-header"><h3>About you</h3></div>
       <form method="POST" action="{{ url_for('profile.update') }}">
         <div class="form-group">
-          <label>Bio</label>
-          <textarea name="bio" placeholder="Tell us about yourself...">{{ user.bio or '' }}</textarea>
+          <label for="bio">Bio</label>
+          <textarea id="bio" name="bio" placeholder="Tell us about yourself...">{{ user.bio or '' }}</textarea>
         </div>
-        <button type="submit" class="btn-primary" style="width:100%">Save Changes</button>
+        <button type="submit" class="btn-primary" style="width:100%">Save bio</button>
       </form>
     </div>
   </div>
@@ -71,7 +66,7 @@
 
 
     <div class="content-card">
-      <div class="content-card-header"><h3>Account Settings</h3></div>
+      <div class="content-card-header"><h3>Password</h3></div>
       <form method="POST" action="{{ url_for('profile.change_password') }}">
                 {% if firebase_enabled %}<input type="hidden" name="auth_csrf" value="{{ auth_csrf_token() }}">{% endif %}
         <div class="form-group">

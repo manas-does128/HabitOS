@@ -1,0 +1,26 @@
+{% macro icon(name, size=20) -%}
+{% set paths = {
+    'flame':'M12 22C2 22 2 12 8 7c0 3 1 4 2 4 2-3 3-6 2-9 7 4 9 10 8 14-1 4-4 6-8 6Zm0 0c-4-2-3-5 0-8 3 3 4 6 0 8Z',
+    'leaf':'M5 17C1 6 14 6 20 3c1 12-3 18-12 16M3 22 15 10',
+    'list':'M9 5h12M9 12h12M9 19h12M2 5l1.5 1.5L6 3M2 12l1.5 1.5L6 10M2 19l1.5 1.5L6 17',
+    'heart':'M20 5C17 2 13 4 12 7 10 4 7 2 4 5c-5 5 1 11 8 16 7-5 13-11 8-16ZM3 12h5l2-3 3 6 2-3h6',
+    'book':'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    'fitness':'m5 5 14 14M2 9l7-7M15 22l7-7M6 11l5-5M13 18l5-5',
+    'meeting':'M3 5h12v14H3zM15 10l6-4v12l-6-4',
+    'code':'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
+    'external':'M14 4h6v6M20 4 10 14M10 5H4v15h15v-6',
+    'edit':'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1Z M14 6l4 4',
+    'delete':'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+    'search':'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+    'flag':'M5 22V4c5-4 9 4 15 0v11c-6 4-10-4-15 0',
+    'check':'m5 12 5 5 9-10',
+    'sliders':'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm6 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'
+} %}
+<svg class="ink-icon" width="{{ size }}" height="{{ size }}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro habit_mark(habit) -%}
+<span class="habit-mark" style="--marker:{{ habit.color }}">
+    {{ icon({'Learning':'book','Reading':'book','Health':'heart','Fitness':'fitness','Class / Meeting':'meeting','Coding':'code'}.get(habit.category,'leaf')) }}
+</span>
+{%- endmacro %}

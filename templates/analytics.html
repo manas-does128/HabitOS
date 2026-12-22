@@ -208,8 +208,8 @@
     }
 
     .cal-cell.cal-selected {
-        background: rgba(var(--ink-rgb), 0.18) !important;
-        border-color: rgba(var(--ink-rgb), 0.4) !important;
+        background: var(--plot);
+        border-color: var(--plot);
         box-shadow: 0 0 8px rgba(var(--ink-rgb), 0.1);
     }
 
@@ -726,7 +726,7 @@
 
             gridHtml += `<button type="button" aria-label="${ds}" ${isFuture ? "disabled" : ""}
             class="cal-cell ${isFuture ? 'cal-future' : ''} ${isToday ? 'cal-today' : ''} ${isSel ? 'cal-selected' : ''}"
-            data-date="${ds}" data-week="${wn}"
+            data-date="${ds}" data-week="${wn}" aria-pressed="${isSel}"
             onclick="${isFuture ? '' : 'pickDay(this)'}"
             title="${ds}">
             <span class="cal-dn">${d}</span>

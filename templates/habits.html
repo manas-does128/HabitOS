@@ -43,33 +43,9 @@
         display: none;
     }
 
-    /* Days badge on habit card */
-    .habit-days-badge {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 3px;
-        margin-bottom: 8px;
-    }
-
-    .habit-day-chip {
-        font-size: 9px;
-        font-weight: 700;
-        color: var(--text-muted);
-        background: rgba(var(--ink-rgb), 0.04);
-        border: 1px solid rgba(var(--ink-rgb), 0.06);
-        padding: 1px 6px;
-        border-radius: 100px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-
-    .habit-day-chip.today-chip {
-        color: var(--text-secondary);
-        background: rgba(var(--ink-rgb), 0.09);
-        border-color: rgba(var(--ink-rgb), 0.18);
-    }
 </style>
 {% endblock %}
+{% from "partials/icons.html" import icon, habit_mark %}
 {% block content %}
 <div class="module-view module-habits">
 
@@ -113,46 +89,50 @@
 {% if habits %}
 <div class="habits-grid">
     {% for habit in habits %}
-    {% set habit_days = habit.get('days_of_week', DAYS) %}
+    {% set habit_days = habit.get('days_of_week') or DAYS %}
     <div class="habit-card {% if habit.completed_today %}habit-done{% endif %}" id="hcard-{{ habit._id }}" data-reminder-time="{{ habit.get("reminder_time", "") }}" data-habit-name="{{ habit.name|e }}">
         <div class="habit-card-top">
-            <div class="habit-color-bar" style="background:{{ habit.color }}"></div>
+            {{ habit_mark(habit) }}
             <div class="habit-category-tag">{{ habit.category }}</div>
             <div class="habit-card-actions">
                 <button
                     onclick='editHabit({{ habit._id|string|tojson }}, {{ habit.name|tojson }}, {{ habit.category|tojson }}, {{ habit.description|default("")|tojson }}, {{ habit.color|tojson }}, {{ habit_days|tojson }}, {{ habit.get("resource_url", "")|tojson }}, {{ habit.get("reminder_time", "")|tojson }})'
-                    class="icon-btn" aria-label="Edit {{ habit.name }}">✎</button>
-                <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger" aria-label="Delete {{ habit.name }}">✕</button>
+                    class="icon-btn" aria-label="Edit {{ habit.name }}">{{ icon('edit',17) }}</button>
+                <button onclick="deleteHabit('{{ habit._id }}')" class="icon-btn icon-btn-danger" aria-label="Delete {{ habit.name }}">{{ icon('delete',17) }}</button>
             </div>
         </div>
         <div class="habit-card-body">
 
             <h3 class="habit-card-name">{{ habit.name }}</h3>
-            <!-- Day chips -->
-            <div class="habit-days-badge">
-                {% for d in DAYS %}
-                {% if d in habit_days %}
-                <span class="habit-day-chip">{{ d[:2] }}</span>
-                {% endif %}
-                {% endfor %}
-            </div>
+            <p class="schedule-line">
+                {% if habit_days|length == 7 %}Every day{% else %}{% for day in DAYS if day in habit_days %}{{ day[:3] }}{{ " · " if not loop.last }}{% endfor %}{% endif %}
+                {% if habit.reminder_time %} · {{ habit.reminder_time }}{% endif %}
+            </p>
             {% if habit.description %}
             <p class="habit-card-desc">{{ habit.description }}</p>
             {% endif %}
             {% if habit.get('resource_url') %}
             <a class="habit-resource-link" href="{{ habit.resource_url }}" target="_blank" rel="noopener noreferrer">Open class / meeting ↗</a>
             {% endif %}
-            <div class="habit-progress">
-                <div class="progress-bar">
-                    <div class="progress-fill" style="width:{{ habit.completion_rate }}%;background:{{ habit.color }}">
-                    </div>
+            <div class="week-strip" role="list" aria-label="Last seven days">
+                {% for day in week %}
+                {% set checked = day in habit.completed_dates %}
+                {% set note = day.strftime('%b %d') ~ (' · Done' if checked else ' · No check-in') %}
+                <div role="listitem" aria-label="{{ note }}" title="{{ note }}" class="{{ 'logged' if checked }} {{ 'current' if loop.last }}">
+                    <span>{{ day.strftime('%a') }}</span>
+                    <b>{{ icon('check',16) if checked else day.day }}</b>
                 </div>
-                <span class="progress-text" title="Completion over the past 30 days">{{ habit.completion_rate }}%</span>
+                {% endfor %}
+            </div>
+            <div class="month-rate">
+                <span>Last 30 days</span>
+                <progress value="{{ habit.completion_rate }}" max="100" aria-label="30-day completion"></progress>
+                <span>{{ habit.completion_rate|round|int }}%</span>
             </div>
             <div class="habit-card-footer">
                 <div class="habit-streak">
 
-                    <span>{{ habit.streak }}-day streak</span>
+                    {{ icon("flame",17) }}<span>{{ habit.streak }}-day streak</span>
                 </div>
                 <label class="habit-cb-label" id="label-{{ habit._id }}">
                     <input type="checkbox" class="habit-cb-input" id="cb-{{ habit._id }}" {% if habit.completed_today

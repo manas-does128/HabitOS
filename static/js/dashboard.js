@@ -33,13 +33,13 @@ document.addEventListener('keydown', e => {
 /* Refresh saved data without reloading the page or clearing open forms. */
 window.HabitOS = (() => {
     let revision = 0;
-    let pendingHabits = 0;
+    let pendingChecks = 0;
     async function refresh() {
         const request = ++revision;
         const response = await fetch(location.href, {cache: 'no-store'});
         if (!response.ok || response.redirected) throw new Error('Saved, but the view could not refresh. Reload to see the latest data.');
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        if (request !== revision || pendingHabits) return;
+        if (request !== revision || pendingChecks) return;
         ['.daily-progress', '.stats-grid', '.habits-grid', '#kanbanBoard', '.content-row', '#taskProgressCard'].forEach(selector => {
             const current = document.querySelector(selector);
             const next = page.querySelector(selector);
@@ -55,6 +55,7 @@ window.HabitOS = (() => {
             }
         });
 
+        document.dispatchEvent(new Event('habitos:refreshed'));
         const chartData = page.getElementById('dashboardChartData');
         const chart = window.Chart && Chart.getChart('habitChart');
         if (chartData && chart) {
@@ -83,20 +84,36 @@ window.HabitOS = (() => {
         try { localStorage.setItem('habitos-data-change', String(Date.now())); } catch (_) {}
         try { await refresh(); } catch (error) { notify(error.message); }
     }
-    async function toggleHabit(id, checkbox) {
+    document.addEventListener('change', event => {
+        if (event.target.matches('[data-task-update]')) saveCheck(event.target, event.target.dataset.taskUpdate, true);
+    });
+    function toggleHabit(id, checkbox) {
+        return saveCheck(checkbox, '/habits/complete/' + id, false);
+    }
+    async function saveCheck(checkbox, url, isTask) {
         if (checkbox.disabled) return;
         const previous = !checkbox.checked;
         checkbox.disabled = true;
-        pendingHabits++;
+        pendingChecks++;
         revision++;
+        let failure;
         notify('Saving…');
         try {
-            const response = await fetch('/habits/complete/' + id, {method: 'POST'});
+            const request = {method: 'POST'};
+            if (isTask) {
+                request.headers = {'Content-Type': 'application/json'};
+                request.body = JSON.stringify({status: checkbox.checked ? 'done' : 'todo'});
+            }
+            const response = await fetch(url, request);
             if (!response.ok || response.redirected) throw new Error('Could not save. Please try again.');
             const data = await response.json();
-            if (!['completed', 'uncompleted'].includes(data.status)) throw new Error(data.error || 'Could not save.');
-            checkbox.checked = data.status === 'completed';
-            const card = checkbox.closest('.habit-card, .habit-item');
+            if (isTask) {
+                if (data.status !== 'ok') throw new Error('Could not update task.');
+            } else {
+                if (!['completed', 'uncompleted'].includes(data.status)) throw new Error(data.error || 'Could not save.');
+                checkbox.checked = data.status === 'completed';
+            }
+            const card = checkbox.closest('.habit-card, .habit-item, .task-item');
             if (card) {
                 card.classList.toggle(card.classList.contains('habit-card') ? 'habit-done' : 'completed', checkbox.checked);
                 const label = card.querySelector('.cb-text');
@@ -105,17 +122,24 @@ window.HabitOS = (() => {
                     card.animate([{transform:'scale(1)'},{transform:'scale(1.015)'},{transform:'scale(1)'}], {duration:260});
                 }
             }
-            pendingHabits--;
-            await saved();
         } catch (error) {
-            pendingHabits--;
             checkbox.checked = previous;
-            notify(error.message || 'Could not save. Please try again.');
-        } finally { checkbox.disabled = false; }
+            failure = error.message || 'Could not save. Please try again.';
+        } finally {
+            pendingChecks--;
+            if (failure) {
+                notify(failure);
+                // A previous successful check may be waiting for this request to finish.
+                if (!pendingChecks) await refresh().catch(() => {});
+            } else {
+                await saved();
+            }
+            checkbox.disabled = false;
+        }
     }
     let otherTabChanged = false;
     function syncOtherTab() {
-        if (!otherTabChanged || document.hidden || pendingHabits ||
+        if (!otherTabChanged || document.hidden || pendingChecks ||
             document.querySelector('.modal-overlay.active, .resource-edit[open]') ||
             /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
         if (!document.querySelector('.habits-grid, #kanbanBoard, #habitChart')) return;

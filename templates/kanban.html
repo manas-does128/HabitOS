@@ -16,6 +16,18 @@
 </div>
 
 
+{% from "partials/icons.html" import icon %}
+<div class="board-tools" hidden>
+    <label class="find-task">{{ icon("search",18) }}<input id="taskSearch" type="search" placeholder="Search tasks" aria-label="Search tasks"></label>
+    <select id="taskView" aria-label="Filter tasks by status">
+        <option value="">All stages</option>
+        <option value="todo">To do</option>
+        <option value="started">Started</option>
+        <option value="in_progress">In progress</option>
+        <option value="done">Done</option>
+    </select>
+</div>
+<div id="noMatches" class="board-message" role="status" hidden>No matching tasks. <button type="button">Clear filters</button></div>
 <div class="kanban-board kanban-4col" id="kanbanBoard">
     <!-- Tasks -->
     <div class="kanban-col" data-status="todo" ondragover="allowDrop(event)" ondrop="drop(event,'todo')">
@@ -104,6 +116,6 @@
     </div>
 </div>
 
-<script src="{{ url_for('static', filename='js/kanban.js', v=3) }}"></script>
+<script src="{{ url_for('static', filename='js/kanban.js', v=4) }}"></script>
 </div>
 {% endblock %}

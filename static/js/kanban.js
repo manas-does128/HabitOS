@@ -103,7 +103,7 @@ function addTask() {
         return checkTaskResponse(response);
     })
     .then(data => {
-        if (data.status === 'ok') { closeModal('addTaskModal'); HabitOS.saved(); }
+        if (data.status === 'ok') { closeModal('addTaskModal'); resetFilters(); HabitOS.saved(); }
     }).catch(error => alert(error.message)).finally(() => { if (submit) submit.disabled = false; });
 }
 
@@ -150,3 +150,39 @@ document.addEventListener('input', event => {
     const form = event.target.closest('.task-resources');
     if (form) form.dataset.dirty = 'true';
 });
+
+// Leave filters outside the replaceable board so saving a task keeps the user's view.
+const taskSearch = document.getElementById('taskSearch');
+const taskView = document.getElementById('taskView');
+const noMatches = document.getElementById('noMatches');
+function filterBoard() {
+    const board = document.getElementById('kanbanBoard');
+    const query = taskSearch.value.trim().toLowerCase();
+    let total = 0;
+    board.classList.toggle('one-stage', Boolean(taskView.value));
+    board.querySelectorAll('.kanban-col').forEach(column => {
+        const stage = column.dataset.status;
+        let matches = 0;
+        column.querySelectorAll('.kanban-card').forEach(card => {
+            const text = card.dataset.search;
+            card.hidden = !text.toLowerCase().includes(query);
+            if (!card.hidden) matches++;
+        });
+        column.hidden = taskView.value ? taskView.value !== stage : Boolean(query && !matches);
+        if (!column.hidden) total += matches;
+        document.getElementById('count-' + stage).textContent = matches;
+    });
+    noMatches.hidden = total > 0 || (!taskView.value && !query);
+    board.hidden = !noMatches.hidden;
+}
+function resetFilters() {
+    taskSearch.value = '';
+    taskView.value = '';
+    filterBoard();
+}
+document.querySelector('.board-tools').hidden = false;
+taskSearch.addEventListener('input', filterBoard);
+taskView.addEventListener('change', filterBoard);
+noMatches.querySelector('button').addEventListener('click', resetFilters);
+document.addEventListener('habitos:refreshed', filterBoard);
+window.addEventListener('pageshow', filterBoard);

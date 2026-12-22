@@ -46,6 +46,7 @@
     <script defer src="{{ url_for('static', filename='js/practice.js', v=6) }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landscape.css', v=2) }}">
     <script defer src="{{ url_for('static', filename='js/sky.js', v=1) }}"></script>
+    {% if session.user_id %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v=1) }}">{% endif %}
 </head>
 
 {% macro theme_switch() %}
@@ -106,6 +107,7 @@
         <main class="main-content">
             <div class="topbar">
                 <button class="mobile-menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">☰</button>
+                <a class="mobile-wordmark" href="{{ url_for('dashboard.index') }}">HabitOS</a>
                 <div class="topbar-right">
                     <button id="install-app" class="theme-toggle" type="button" hidden>Install app</button>
 
@@ -128,7 +130,7 @@
     {% block auth_content %}{% endblock %}
     {% endif %}
 
-    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=7) }}"></script>{% endif %}
+    {% if session.user_id %}<script src="{{ url_for('static', filename='js/dashboard.js', v=8) }}"></script>{% endif %}
     <details class="install-help"><summary>Install HabitOS</summary><p>Android/Chrome/Brave: open the browser menu and choose Install app or Add to Home screen. Laptop: use the install button when it appears in the browser address bar or here. iPhone: open in Safari, tap Share, then Add to Home Screen.</p><p>If you opened this inside another app, open it in your browser first.</p></details>
     {% block extra_js %}{% endblock %}
     <script>

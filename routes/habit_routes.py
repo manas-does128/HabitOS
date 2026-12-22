@@ -2,9 +2,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from utils.auth import login_required, get_current_user
 from utils.db import get_db
 from utils.plans import insert_with_limit
-from models.habit_model import create_habit, is_completed_today
+from models.habit_model import create_habit, is_completed_today, get_completion_rate
 from bson import ObjectId
-from datetime import datetime
+from datetime import datetime, timedelta
 from routes.task_routes import safe_link
 
 habit_bp = Blueprint("habits", __name__)
@@ -21,12 +21,15 @@ def index():
     db = get_db()
     uid = ObjectId(session["user_id"])
     habits = list(db.habits.find({"user_id": uid, "active": True}).sort("created_at", -1))
+    today = datetime.utcnow().date()
+    week = [today - timedelta(days=i) for i in range(6, -1, -1)]
     for habit in habits:
+        habit["completed_dates"] = {c.date() for c in habit.get("completions", []) if isinstance(c, datetime) and week[0] <= c.date() <= today}
         habit["resource_url"] = safe_link(habit.get("resource_url", ""))
         habit["completed_today"] = is_completed_today(habit)
         habit["completion_rate"] = get_completion_rate(habit)
         habit["streak"] = get_habit_streak(habit)
-    return render_template("habits.html", user=user, habits=habits, DAYS=DAYS)
+    return render_template("habits.html", user=user, habits=habits, DAYS=DAYS, week=week)
 
 @habit_bp.route("/habits/add", methods=["POST"])
 @login_required
@@ -140,20 +143,7 @@ def _is_scheduled_today(habit):
         return True
     return _today_name() in days
 
-def get_completion_rate(habit, days=30):
-    from datetime import timedelta
-    today = datetime.utcnow().date()
-    start = today - timedelta(days=days)
-    completed_days = set()
-    for c in habit.get("completions", []):
-        if isinstance(c, datetime):
-            d = c.date()
-            if d >= start:
-                completed_days.add(d)
-    return round(len(completed_days) / days * 100, 1)
-
 def get_habit_streak(habit):
-    from datetime import timedelta
     today = datetime.utcnow().date()
     dates = set()
     for c in habit.get("completions", []):
