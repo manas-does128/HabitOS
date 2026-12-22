@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, session, jsonify, request
 from utils.auth import login_required, get_current_user
 from utils.analytics import get_habit_chart_data, get_weekly_stats
 from utils.db import get_db
+from utils.habit_days import checkins, local_date, scheduled, utc_bounds
 from bson import ObjectId
 from datetime import datetime, timedelta
 
@@ -11,29 +12,15 @@ analytics_bp = Blueprint("analytics", __name__)
 @login_required
 def index():
     user = get_current_user()
-    db = get_db()
-    uid = ObjectId(session["user_id"])
     stats = get_weekly_stats(session["user_id"])
     habit_chart = get_habit_chart_data(session["user_id"])
 
-    today = datetime.utcnow()
-    monthly_labels, monthly_data = [], []
-    for i in range(29, -1, -1):
-        day = today - timedelta(days=i)
-        monthly_labels.append(day.strftime("%b %d"))
-        start = day.replace(hour=0, minute=0, second=0, microsecond=0)
-        end = start + timedelta(days=1)
-        count = 0
-        for habit in db.habits.find({"user_id": uid}):
-            for c in habit.get("completions", []):
-                if isinstance(c, datetime) and start <= c < end:
-                    count += 1
-        monthly_data.append(count)
+    monthly = get_habit_chart_data(session["user_id"], days=30)
 
     return render_template("analytics.html",
         user=user, stats=stats,
         habit_chart=habit_chart,
-        monthly_labels=monthly_labels, monthly_data=monthly_data,
+        monthly_labels=monthly["labels"], monthly_data=monthly["data"],
     )
 
 @analytics_bp.route("/analytics/data")
@@ -51,17 +38,19 @@ def day_analytics():
     if not date_str:
         return jsonify({"error": "date required"}), 400
     try:
-        day = datetime.strptime(date_str, "%Y-%m-%d")
-    except ValueError:
+        day = datetime.strptime(date_str, "%Y-%m-%d").date()
+        start, end = utc_bounds(day)
+        first = day - timedelta(days=29)
+    except (ValueError, OverflowError):
         return jsonify({"error": "invalid date"}), 400
 
     db = get_db()
     uid = ObjectId(session["user_id"])
-    start = day.replace(hour=0, minute=0, second=0, microsecond=0)
-    end = start + timedelta(days=1)
 
     habits = list(db.habits.find({"user_id": uid}))
-    counts = habit_counts(habits, start)
+    for habit in habits:
+        habit["completed_dates"] = checkins(habit)
+    counts = habit_counts(habits, day)
 
     # Tasks completed on this day
     tasks_done = db.tasks.count_documents({
@@ -73,32 +62,27 @@ def day_analytics():
         "date": date_str,
         "habits_completed": counts["done"],
         "habits_not_done": counts["not_done"],
-        "series": [{"date": (start - timedelta(days=i)).strftime("%Y-%m-%d"),
-                    **habit_counts(habits, start - timedelta(days=i))}
-                   for i in range(29, -1, -1)] if request.args.get("series") == "1" else [],
+        "series": [{"date": (first + timedelta(days=i)).strftime("%Y-%m-%d"),
+                    **habit_counts(habits, first + timedelta(days=i))}
+                   for i in range(30)] if request.args.get("series") == "1" else [],
         "tasks_done": tasks_done,
     })
 
 
 def habit_counts(habits, day):
-    end = day + timedelta(days=1)
-    done = 0
-    not_done = 0
+    done = not_done = 0
     for habit in habits:
-        completed = any(isinstance(c, datetime) and day <= c < end
-                        for c in habit.get("completions", []))
-        if completed:
+        if day in habit["completed_dates"]:
             done += 1
             continue
         created = habit.get("created_at")
         archived = habit.get("archived_at")
-        if isinstance(created, datetime) and created >= end:
+        if isinstance(created, datetime) and local_date(created) > day:
             continue
-        if isinstance(archived, datetime) and archived < end:
+        if isinstance(archived, datetime) and local_date(archived) <= day:
             continue
         if not habit.get("active", True) and not isinstance(archived, datetime):
             continue
-        schedule = habit.get("days_of_week", [])
-        if not schedule or day.strftime("%A") in schedule:
+        if scheduled(habit, day):
             not_done += 1
     return {"done": done, "not_done": not_done}

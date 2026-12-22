@@ -5,7 +5,7 @@ from models.user_model import check_password
 from bson import ObjectId
 import bcrypt
 from datetime import datetime
-from utils.helpers import calculate_streak
+from utils.habit_days import streaks
 from utils import firebase_auth
 from routes import firebase_routes
 
@@ -21,10 +21,7 @@ def index():
     habits = list(db.habits.find({"user_id": uid, "active": True}))
     total_habits = len(habits)
 
-    all_completions = []
-    for h in habits:
-        all_completions.extend(h.get("completions", []))
-    current_streak = calculate_streak(all_completions)
+    current_streak, _ = streaks(habits)
 
     tasks_done = db.tasks.count_documents({"user_id": uid, "status": "done"})
 

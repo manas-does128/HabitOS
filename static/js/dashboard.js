@@ -103,6 +103,8 @@ window.HabitOS = (() => {
             if (isTask) {
                 request.headers = {'Content-Type': 'application/json'};
                 request.body = JSON.stringify({status: checkbox.checked ? 'done' : 'todo'});
+            } else {
+                request.body = new URLSearchParams({completed: checkbox.checked ? '1' : '0'});
             }
             const response = await fetch(url, request);
             if (!response.ok || response.redirected) throw new Error('Could not save. Please try again.');
@@ -142,12 +144,15 @@ window.HabitOS = (() => {
         if (!otherTabChanged || document.hidden || pendingChecks ||
             document.querySelector('.modal-overlay.active, .resource-edit[open]') ||
             /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
-        if (!document.querySelector('.habits-grid, #kanbanBoard, #habitChart')) return;
+        if (!document.querySelector('.habits-grid, #kanbanBoard, #habitChart, .profile-stats')) return;
         otherTabChanged = false;
         refresh().catch(() => { otherTabChanged = true; });
     }
     window.addEventListener('storage', event => {
         if (event.key === 'habitos-data-change') { otherTabChanged = true; syncOtherTab(); }
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) { otherTabChanged = true; syncOtherTab(); }
     });
     window.addEventListener('focus', syncOtherTab);
     document.addEventListener('visibilitychange', syncOtherTab);

@@ -103,7 +103,7 @@
         </div>
         {% else %}
         <div class="empty-state">
-            <p>No habits scheduled for today.</p>
+            <p>No habits scheduled for today.{% if current_streak %} Your {{ current_streak }}-day streak is safe.{% endif %}</p>
             <a href="{{ url_for('habits.index') }}" class="btn-primary btn-sm">Manage Habits</a>
         </div>
         {% endif %}

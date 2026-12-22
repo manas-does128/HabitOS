@@ -21,19 +21,6 @@ def get_month_dates():
     days = (today - start).days + 1
     return [start + timedelta(days=i) for i in range(days)]
 
-def calculate_streak(completions):
-    if not completions:
-        return 0
-    today = datetime.utcnow().date()
-    streak = 0
-    current = today
-    dates = sorted([c.date() if isinstance(c, datetime) else c for c in completions], reverse=True)
-    date_set = set(dates)
-    while current in date_set:
-        streak += 1
-        current -= timedelta(days=1)
-    return streak
-
 def format_date(dt):
     if isinstance(dt, str):
         return dt

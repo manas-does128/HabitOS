@@ -4,15 +4,11 @@ from utils.db import get_db
 from utils.plans import insert_with_limit
 from models.habit_model import create_habit, is_completed_today, get_completion_rate
 from bson import ObjectId
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from utils.habit_days import DAYS, checkins, local_date, scheduled, streaks, today, utc_bounds
 from routes.task_routes import safe_link
 
 habit_bp = Blueprint("habits", __name__)
-
-DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
-
-def _today_name():
-    return datetime.utcnow().strftime("%A")   # e.g. "Monday"
 
 @habit_bp.route("/habits")
 @login_required
@@ -21,14 +17,14 @@ def index():
     db = get_db()
     uid = ObjectId(session["user_id"])
     habits = list(db.habits.find({"user_id": uid, "active": True}).sort("created_at", -1))
-    today = datetime.utcnow().date()
-    week = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    week = [today() - timedelta(days=i) for i in range(6, -1, -1)]
     for habit in habits:
-        habit["completed_dates"] = {c.date() for c in habit.get("completions", []) if isinstance(c, datetime) and week[0] <= c.date() <= today}
+        habit["completed_dates"] = checkins(habit)
+        habit["rest_days"] = {d for d in week if not scheduled(habit, d)}
         habit["resource_url"] = safe_link(habit.get("resource_url", ""))
         habit["completed_today"] = is_completed_today(habit)
         habit["completion_rate"] = get_completion_rate(habit)
-        habit["streak"] = get_habit_streak(habit)
+        habit["streak"], habit["best_streak"] = streaks([habit])
     return render_template("habits.html", user=user, habits=habits, DAYS=DAYS, week=week)
 
 @habit_bp.route("/habits/add", methods=["POST"])
@@ -41,9 +37,8 @@ def add():
     link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
     reminder_time = request.form.get("reminder_time", "").strip()
-    days_of_week = request.form.getlist("days_of_week")  # multi-select list
-    if not days_of_week:
-        days_of_week = DAYS  # default: every day
+    selected = request.form.getlist("days_of_week")
+    days_of_week = [d for d in DAYS if d in selected] or list(DAYS)
     if not name:
         flash("Habit name is required.", "danger")
         return redirect(url_for("habits.index"))
@@ -65,27 +60,28 @@ def add():
 def complete(habit_id):
     db = get_db()
     uid = ObjectId(session["user_id"])
-    habit = db.habits.find_one({"_id": ObjectId(habit_id), "user_id": uid})
-    if not habit:
-        return jsonify({"error": "Not found"}), 404
-    today = datetime.utcnow().date()
-    already_done = any(
-        isinstance(c, datetime) and c.date() == today
-        for c in habit.get("completions", [])
-    )
-    if already_done:
-        db.habits.update_one(
-            {"_id": ObjectId(habit_id)},
-            {"$pull": {"completions": {"$gte": datetime.combine(today, datetime.min.time()),
-                                        "$lt": datetime.combine(today, datetime.max.time())}}}
-        )
-        return jsonify({"status": "uncompleted"})
+    owned = {"_id": ObjectId(habit_id), "user_id": uid, "active": True}
+    now = datetime.now(timezone.utc)
+    start, end = utc_bounds(local_date(now))
+    bounds = {"$gte": start, "$lt": end}
+    exists = {"$elemMatch": bounds}
+    # Older installed versions send a toggle. New clients send the desired state
+    # so retries and two devices checking in together cannot add duplicates.
+    target = request.form.get("completed")
+    if target is None:
+        target = "0" if db.habits.find_one({**owned, "completions": exists}, {"_id": 1}) else "1"
+    if target not in ("0", "1"):
+        return jsonify(error="Invalid check-in state"), 400
+    if target == "1":
+        result = db.habits.update_one(
+            {**owned, "completions": {"$not": exists}},
+            {"$push": {"completions": now}})
     else:
-        db.habits.update_one(
-            {"_id": ObjectId(habit_id)},
-            {"$push": {"completions": datetime.utcnow()}}
-        )
-        return jsonify({"status": "completed"})
+        result = db.habits.update_one(owned, {"$pull": {"completions": bounds}})
+    if not result.matched_count and not db.habits.find_one(owned, {"_id": 1}):
+        return jsonify(error="Not found"), 404
+    return jsonify(status="completed" if target == "1" else "uncompleted")
+
 
 @habit_bp.route("/habits/edit/<habit_id>", methods=["POST"])
 @login_required
@@ -98,9 +94,8 @@ def edit(habit_id):
     link = request.form.get("resource_url", "").strip()
     color = request.form.get("color", "#888888")
     reminder_time = request.form.get("reminder_time", "").strip()
-    days_of_week = request.form.getlist("days_of_week")
-    if not days_of_week:
-        days_of_week = DAYS
+    selected = request.form.getlist("days_of_week")
+    days_of_week = [d for d in DAYS if d in selected] or list(DAYS)
     if link and not safe_link(link):
         flash("Use a valid http or https class/meeting link.", "danger")
         return redirect(url_for("habits.index"))
@@ -133,25 +128,5 @@ def calendar(habit_id):
     habit = db.habits.find_one({"_id": ObjectId(habit_id), "user_id": uid})
     if not habit:
         return jsonify({"error": "Not found"}), 404
-    completions = [c.strftime("%Y-%m-%d") for c in habit.get("completions", []) if isinstance(c, datetime)]
+    completions = [d.isoformat() for d in sorted(checkins(habit))]
     return jsonify({"completions": completions, "name": habit["name"]})
-
-def _is_scheduled_today(habit):
-    """Return True if habit is scheduled for today's weekday (or has no days set = every day)."""
-    days = habit.get("days_of_week", [])
-    if not days:
-        return True
-    return _today_name() in days
-
-def get_habit_streak(habit):
-    today = datetime.utcnow().date()
-    dates = set()
-    for c in habit.get("completions", []):
-        if isinstance(c, datetime):
-            dates.add(c.date())
-    streak = 0
-    current = today
-    while current in dates:
-        streak += 1
-        current -= timedelta(days=1)
-    return streak

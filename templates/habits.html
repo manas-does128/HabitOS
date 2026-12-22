@@ -78,7 +78,7 @@
     <div class="stat-card">
         <div class="stat-icon">🔥</div>
         <div class="stat-info">
-            <span class="stat-value">{{ habits | map(attribute='streak') | max if habits else 0 }}</span>
+            <span class="stat-value">{{ habits | map(attribute='best_streak') | max if habits else 0 }}</span>
             <span class="stat-label">Best Streak</span>
         </div>
     </div>
@@ -107,6 +107,7 @@
             <p class="schedule-line">
                 {% if habit_days|length == 7 %}Every day{% else %}{% for day in DAYS if day in habit_days %}{{ day[:3] }}{{ " · " if not loop.last }}{% endfor %}{% endif %}
                 {% if habit.reminder_time %} · {{ habit.reminder_time }}{% endif %}
+                {% if week[-1] in habit.rest_days %} · Rest day today{% endif %}
             </p>
             {% if habit.description %}
             <p class="habit-card-desc">{{ habit.description }}</p>
@@ -117,10 +118,11 @@
             <div class="week-strip" role="list" aria-label="Last seven days">
                 {% for day in week %}
                 {% set checked = day in habit.completed_dates %}
-                {% set note = day.strftime('%b %d') ~ (' · Done' if checked else ' · No check-in') %}
+                {% set rest = day in habit.rest_days %}
+                {% set note = day.strftime('%b %d') ~ (' · Done' if checked else ' · Rest day' if rest else ' · No check-in') %}
                 <div role="listitem" aria-label="{{ note }}" title="{{ note }}" class="{{ 'logged' if checked }} {{ 'current' if loop.last }}">
                     <span>{{ day.strftime('%a') }}</span>
-                    <b>{{ icon('check',16) if checked else day.day }}</b>
+                    <b>{{ icon('check',16) if checked else '–' if rest else day.day }}</b>
                 </div>
                 {% endfor %}
             </div>
@@ -132,7 +134,7 @@
             <div class="habit-card-footer">
                 <div class="habit-streak">
 
-                    {{ icon("flame",17) }}<span>{{ habit.streak }}-day streak</span>
+                    {{ icon("flame",17) }}<span title="Consecutive scheduled days completed. Days off keep your streak.">{{ habit.streak }}-day streak</span>
                 </div>
                 <label class="habit-cb-label" id="label-{{ habit._id }}">
                     <input type="checkbox" class="habit-cb-input" id="cb-{{ habit._id }}" {% if habit.completed_today
