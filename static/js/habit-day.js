@@ -16,16 +16,35 @@
     }
     if (!trackingPage) return;
 
-    const initialDay = new Date().toDateString();
+    function trackingDay(now) {
+        // Use local clock hours, including when daylight saving time changes.
+        const day = new Date(now);
+        if (day.getHours() < 2) day.setDate(day.getDate() - 1);
+        return day.toDateString();
+    }
+    const initialDay = trackingDay(new Date());
+    let timer;
     function checkDay() {
-        if (document.hidden || document.querySelector('.modal-overlay.active, .resource-edit[open]')) return;
-        if ([...document.querySelectorAll('textarea,input[type=password]')].some(el => el.value !== el.defaultValue)) return;
-        if (document.querySelector('.habit-checkbox input:disabled,.habit-cb-input:disabled')) return;
-        if (new Date().toDateString() !== initialDay ||
-            Intl.DateTimeFormat().resolvedOptions().timeZone !== zone) location.reload();
+        clearTimeout(timer);
+        if (document.hidden) return;
+        const now = new Date();
+        if (trackingDay(now) !== initialDay || Intl.DateTimeFormat().resolvedOptions().timeZone !== zone) {
+            // Don't discard unsaved work or interrupt a pending check-in.
+            if (document.querySelector('.modal-overlay.active, .resource-edit[open], .habit-checkbox input:disabled, .habit-cb-input:disabled') ||
+                [...document.querySelectorAll('textarea,input[type=password]')].some(el => el.value !== el.defaultValue)) {
+                timer = setTimeout(checkDay, 10000);
+                return;
+            }
+            location.reload();
+            return;
+        }
+        const reset = new Date(now);
+        if (now.getHours() >= 2) reset.setDate(reset.getDate() + 1);
+        reset.setHours(2, 0, 0, 0);
+        timer = setTimeout(checkDay, reset - now);
     }
     window.addEventListener('pageshow', checkDay);
     window.addEventListener('focus', checkDay);
     document.addEventListener('visibilitychange', checkDay);
-    setInterval(checkDay, 60000);
+    checkDay();
 })();

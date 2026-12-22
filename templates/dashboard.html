@@ -9,7 +9,7 @@
 <div class="page-header compact-header panorama">
     {% include "partials/sky.html" %}
     <div>
-        <div class="date-line" id="dashDate"></div>
+        <div class="date-line" id="dashDate" title="A new day starts at 2 AM local time">{{ tracking_day.strftime('%A, %b %d') }}</div>
         <h1 class="page-title">Today</h1>
         {% set planned = total_habits + today_tasks|length %}
         {% set tasks_done_today = today_tasks|selectattr("status", "equalto", "done")|list|length %}
@@ -192,10 +192,6 @@
     const habitChartData = {{ habit_chart | tojson }};
 
     document.addEventListener('DOMContentLoaded', function () {
-        document.getElementById('dashDate').textContent =
-            new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-
-
     // Premium smooth LINE chart
     HC.makeAreaChart('habitChart',
         habitChartData.labels,

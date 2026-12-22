@@ -1,4 +1,4 @@
-"""Translate MongoDB's UTC timestamps to calendar days for the current device."""
+"""Translate MongoDB's UTC timestamps to 2 AM tracking days for the current device."""
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -6,6 +6,7 @@ from flask import g, has_request_context, request
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 ONE_DAY = timedelta(days=1)
+RESET = time(2)
 
 
 def device_zone():
@@ -19,17 +20,19 @@ def device_zone():
     return g.habit_zone
 
 
-def local_date(stamp):
+def tracking_date(stamp, zone=None):
+    """01:59 belongs to yesterday, 02:00 belongs to the new local day."""
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
-    return stamp.astimezone(device_zone()).date()
+    local = stamp.astimezone(zone or device_zone())
+    return local.date() - ONE_DAY if local.time() < RESET else local.date()
 
 
 def today():
     if not has_request_context():
-        return datetime.now(timezone.utc).date()
+        return tracking_date(datetime.now(timezone.utc))
     if "habit_today" not in g:
-        g.habit_today = datetime.now(device_zone()).date()
+        g.habit_today = tracking_date(datetime.now(timezone.utc))
     return g.habit_today
 
 
@@ -37,15 +40,15 @@ def utc_bounds(day):
     """Half-open interval of naive UTC timestamps, including 23/25-hour days."""
     zone = device_zone()
 
-    def midnight(d):
-        return datetime.combine(d, time.min, zone).astimezone(timezone.utc).replace(tzinfo=None)
-    return midnight(day), midnight(day + ONE_DAY)
+    def boundary(d):
+        return datetime.combine(d, RESET, zone).astimezone(timezone.utc).replace(tzinfo=None)
+    return boundary(day), boundary(day + ONE_DAY)
 
 
 def checkins(habit):
     if "completed_dates" in habit:
         return habit["completed_dates"]
-    return {local_date(c) for c in habit.get("completions", []) if isinstance(c, datetime)}
+    return {tracking_date(c) for c in habit.get("completions", []) if isinstance(c, datetime)}
 
 
 def scheduled(habit, day):
@@ -61,7 +64,7 @@ def streaks(habits, through=None):
     for habit in habits:
         dates = checkins(habit)
         created = habit.get("created_at")
-        start = local_date(created) if isinstance(created, datetime) else date.min
+        start = tracking_date(created) if isinstance(created, datetime) else date.min
         schedules.append((start, habit))
         earned.update(d for d in dates if d <= through and scheduled(habit, d))
 

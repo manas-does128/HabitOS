@@ -643,8 +643,9 @@
     let monthlyChartInst = null;
 
     /* ── Calendar state ───────────────────────────────── */
-    let calY = new Date().getFullYear();
-    let calM = new Date().getMonth();
+    const trackingDay = new Date({{ tracking_day|tojson }} + 'T12:00:00');
+    let calY = trackingDay.getFullYear();
+    let calM = trackingDay.getMonth();
     let activeWeek = null;
     let selectedDate = null;
 
@@ -694,7 +695,7 @@
        CALENDAR RENDER
        ══════════════════════════════════════════════════ */
     function renderCal() {
-        const today = new Date();
+        const today = trackingDay;
         const firstDow = new Date(calY, calM, 1).getDay();
         const daysInMon = new Date(calY, calM + 1, 0).getDate();
         const totalWeeks = Math.ceil((daysInMon + firstDow) / 7);
@@ -893,7 +894,7 @@
     }
 
     function calNext() {
-        const t = new Date();
+        const t = trackingDay;
         if (calY === t.getFullYear() && calM >= t.getMonth()) return;
         calM++; if (calM > 11) { calM = 0; calY++; }
         activeWeek = null; selectedDate = null;

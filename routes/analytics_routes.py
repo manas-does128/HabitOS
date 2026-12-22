@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, session, jsonify, request
 from utils.auth import login_required, get_current_user
 from utils.analytics import get_habit_chart_data, get_weekly_stats
 from utils.db import get_db
-from utils.habit_days import checkins, local_date, scheduled, utc_bounds
+from utils.habit_days import checkins, scheduled, today, tracking_date, utc_bounds
 from bson import ObjectId
 from datetime import datetime, timedelta
 
@@ -18,7 +18,7 @@ def index():
     monthly = get_habit_chart_data(session["user_id"], days=30)
 
     return render_template("analytics.html",
-        user=user, stats=stats,
+        user=user, stats=stats, tracking_day=today().isoformat(),
         habit_chart=habit_chart,
         monthly_labels=monthly["labels"], monthly_data=monthly["data"],
     )
@@ -77,9 +77,9 @@ def habit_counts(habits, day):
             continue
         created = habit.get("created_at")
         archived = habit.get("archived_at")
-        if isinstance(created, datetime) and local_date(created) > day:
+        if isinstance(created, datetime) and tracking_date(created) > day:
             continue
-        if isinstance(archived, datetime) and local_date(archived) <= day:
+        if isinstance(archived, datetime) and tracking_date(archived) <= day:
             continue
         if not habit.get("active", True) and not isinstance(archived, datetime):
             continue

@@ -45,6 +45,7 @@ def index():
 
     return render_template("dashboard.html",
         user=user,
+        tracking_day=today(),
         habits=todays_habits,           # only today's scheduled habits
         total_habits=len(todays_habits),
         habits_done_today=habits_done_today,

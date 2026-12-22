@@ -13,7 +13,7 @@ from routes.habit_routes import habit_bp
 from routes.profile_routes import profile_bp
 from routes.task_routes import task_bp
 from utils.db import mongo
-from utils.habit_days import streaks, utc_bounds
+from utils.habit_days import streaks, tracking_date, utc_bounds
 
 MONDAY = datetime(2026, 1, 5, 12)
 
@@ -90,16 +90,16 @@ class StreakPagesTest(unittest.TestCase):
         self.assertIn('class="stat-value">2</span>', self.client.get("/profile").get_data(as_text=True))
         self.assertEqual(self.client.get("/analytics/day?date=2026-01-11").json["habits_not_done"], 0)
 
-    def test_local_midnight_check_undo_retry_and_history(self):
+    def test_local_reset_check_undo_retry_and_history(self):
         self.day = date(2026, 1, 6)
         self.client.set_cookie("habitos_zone", "Asia/Kolkata")
-        before_midnight = datetime(2026, 1, 5, 18, 29)
+        before_reset = datetime(2026, 1, 5, 20, 29, 59)
         item = habit(["Monday", "Tuesday"])
-        item.update(user_id=self.uid, completions=[before_midnight])
+        item.update(user_id=self.uid, completions=[before_reset])
         oid = self.db.habits.insert_one(item).inserted_id
         path = "/habits/complete/" + str(oid)
         with patch("routes.habit_routes.datetime") as clock:
-            clock.now.return_value = datetime(2026, 1, 5, 18, 31)
+            clock.now.return_value = datetime(2026, 1, 5, 20, 30)
             for _ in range(2):
                 self.assertEqual(self.client.post(path, data={"completed":"1"}).json["status"], "completed")
             self.assertEqual(len(self.db.habits.find_one()["completions"]), 2)
@@ -107,11 +107,25 @@ class StreakPagesTest(unittest.TestCase):
             data = self.client.get("/analytics/day?date=2026-01-06&series=1").json
             self.assertEqual([d["done"] for d in data["series"][-2:]], [1, 1])
             self.assertEqual(self.client.post(path).json["status"], "uncompleted")
-            self.assertEqual(self.db.habits.find_one()["completions"], [before_midnight])
+            self.assertEqual(self.db.habits.find_one()["completions"], [before_reset])
             self.assertIn('1-day streak', self.client.get("/habits").get_data(as_text=True))
+
+    def test_streak_holds_until_exactly_two_am_after_missed_day(self):
+        with self.app.test_request_context(headers={"Cookie":"habitos_zone=Asia/Kolkata"}):
+            # Monday was checked, Tuesday was missed. Midnight and 01:59 are still Tuesday.
+            monday = habit(["Monday", "Tuesday"], 0)
+            for minute in (0, 59):
+                instant = datetime(2026, 1, 6, 19, 30) + timedelta(minutes=minute)
+                self.assertEqual(tracking_date(instant), date(2026, 1, 6))
+                self.assertEqual(streaks([monday], tracking_date(instant)), (1, 1))
+            cutoff = datetime(2026, 1, 6, 20, 30)
+            self.assertEqual(tracking_date(cutoff), date(2026, 1, 7))
+            self.assertEqual(streaks([monday], tracking_date(cutoff)), (0, 1))
+            monday["completions"].append(cutoff - timedelta(seconds=1))
+            self.assertEqual(streaks([monday], tracking_date(cutoff)), (2, 2))
 
     def test_dst_bounds(self):
         with self.app.test_request_context(headers={"Cookie":"habitos_zone=America/New_York"}):
-            for day, hours in ((date(2026, 3, 8), 23), (date(2026, 11, 1), 25)):
+            for day, hours in ((date(2026, 3, 8), 23), (date(2026, 10, 31), 25)):
                 start, end = utc_bounds(day)
                 self.assertEqual(end - start, timedelta(hours=hours))

@@ -5,7 +5,7 @@ from utils.plans import insert_with_limit
 from models.habit_model import create_habit, is_completed_today, get_completion_rate
 from bson import ObjectId
 from datetime import datetime, timedelta, timezone
-from utils.habit_days import DAYS, checkins, local_date, scheduled, streaks, today, utc_bounds
+from utils.habit_days import DAYS, checkins, tracking_date, scheduled, streaks, today, utc_bounds
 from routes.task_routes import safe_link
 
 habit_bp = Blueprint("habits", __name__)
@@ -62,7 +62,7 @@ def complete(habit_id):
     uid = ObjectId(session["user_id"])
     owned = {"_id": ObjectId(habit_id), "user_id": uid, "active": True}
     now = datetime.now(timezone.utc)
-    start, end = utc_bounds(local_date(now))
+    start, end = utc_bounds(tracking_date(now))
     bounds = {"$gte": start, "$lt": end}
     exists = {"$elemMatch": bounds}
     # Older installed versions send a toggle. New clients send the desired state

@@ -9,7 +9,7 @@
       'Imagine you have a class on Monday and Wednesday. Add Wednesday to the schedule.',
       '<div class="lesson-days"><span>Mon ✓</span><button type="button">Wed</button></div><small>Design class · 7:00 AM</small>',
       () => 'Design class is scheduled for Monday and Wednesday.',
-      'Choose New Habit, enter a name and select the days. Add a class link or reminder time if needed. Use the pencil to edit it later.'],
+      'Select your days when you add a habit. Each day runs from 2 AM until 2 AM the next morning. Days off keep your streak. Use the pencil to edit your schedule.'],
     'tasks.index': ['Tasks', '.page-title', 'Finish a task',
       'You’ve submitted your assignment. Change its status to Done.',
       '<label>Submit assignment<select><option>To do</option><option>Started</option><option>In progress</option><option>Done</option></select></label>',

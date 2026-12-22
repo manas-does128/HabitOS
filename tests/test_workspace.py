@@ -12,6 +12,7 @@ from routes.dashboard_routes import dashboard_bp
 from routes.habit_routes import habit_bp
 from routes.task_routes import task_bp
 from utils.db import mongo
+from utils.habit_days import today
 
 
 class WorkspaceTest(unittest.TestCase):
@@ -33,7 +34,7 @@ class WorkspaceTest(unittest.TestCase):
             session.update(user_id=str(self.uid), username='Maya')
 
     def test_checkin_history_and_rate_boundaries(self):
-        now = datetime.utcnow()
+        now = datetime.combine(today(), datetime.min.time()) + timedelta(hours=12)
         dates = [now - timedelta(days=i) for i in range(31)]
         habit = dict(user_id=self.uid, name='Read', active=True, color='#478369',
                      category='Learning', completions=dates + [now])
@@ -47,7 +48,7 @@ class WorkspaceTest(unittest.TestCase):
     def test_today_renders_saved_links_and_updates_progress(self):
         self.db.habits.insert_one(dict(user_id=self.uid, name='Class', active=True,
             resource_url='example.org/class', category='Learning', color='#478369'))
-        task = dict(user_id=self.uid, title='Project', due_date=datetime.utcnow(),
+        task = dict(user_id=self.uid, title='Project', due_date=datetime.combine(today(), datetime.min.time()),
                     website_url='https://example.org/project', priority='medium', status='started')
         task_id = self.db.tasks.insert_one(task).inserted_id
         html = self.client.get('/dashboard').get_data(as_text=True)
