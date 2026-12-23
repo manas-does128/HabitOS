@@ -10,6 +10,10 @@ from utils.db import init_db
 load_dotenv(".env.local")
 
 def create_app():
+    # Legacy Render only. Keep the original local app available for recovery and tests.
+    if os.getenv("RENDER_EXTERNAL_HOSTNAME") == "habitos-1.onrender.com":
+        from firebase_redirect import forwarding_app
+        return forwarding_app()
     app = Flask(__name__)
     mode = os.getenv("BUNDLE_MODE", "off")
     if mode not in {"off", "sandbox", "live"}:

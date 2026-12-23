@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {day,streak,activity,edited,setChecked,safeLink} from './model.mjs';
+const mon='2026-12-21',tue='2026-12-22',wed='2026-12-23';
+assert.equal(day(wed+'T01:59:59'),tue);assert.equal(day(wed+'T02:00:00'),wed);
+const h={name:'Class',active:true,days_of_week:['Monday','Tuesday'],created_at:mon+'T13:00',completions:[mon+'T19:00',tue+'T20:15',wed+'T01:01']};
+assert.equal(streak([h],wed).now,2);assert.equal(streak([h],'2026-12-28').now,2);assert.equal(streak([h],'2026-12-29').now,0);
+assert.equal(activity([h],[],wed).left,0);assert.equal(activity([h],[],tue).done,1);
+assert.equal(setChecked(h,tue,false,tue+'T22:24').completions.length,1);
+assert.equal(setChecked(h,tue,true,tue+'T22:24').completions.length,3);
+const reopened=edited(edited({status:'todo'},{status:'done'},mon+'T17:00'),{status:'started'},wed+'T10:00');
+assert.equal(activity([], [reopened],mon).finished,1);
+assert.equal(safeLink('javascript:alert(1)'),'');assert.equal(safeLink('example.org'),'https://example.org/');
+console.log('PASS rest days, 2am rollover, selected dates, completed task history and links');

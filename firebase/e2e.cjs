@@ -1,0 +1,86 @@
+const {chromium}=require('playwright-core');
+const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
+const {doc,setDoc,writeBatch,getDoc}=require('firebase/firestore');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const base='http://127.0.0.1:9521/';
+const post=async(path,body)=>{
+ const r=await fetch('http://127.0.0.1:9519/identitytoolkit.googleapis.com/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok)throw Error('local auth emulator '+r.status);
+ return r.json();
+};
+(async()=>{
+ const test=await initializeTestEnvironment({projectId:'demo-habitos',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ const browser=await chromium.launch({executablePath:process.env.BRAVE_PATH||'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
+ let page;
+ try{
+  const email='sam@example.test',password='ExampleOnly2401';
+  const user=await post('accounts:signUp?key=demo-habitos',{email,password,returnSecureToken:true});
+  const resp=await fetch('http://127.0.0.1:9519/identitytoolkit.googleapis.com/v1/projects/demo-habitos/accounts:update',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer owner'},body:JSON.stringify({localId:user.localId,emailVerified:true})});
+  assert.equal(resp.status,200);
+  const owner='versions/verified/members/'+user.localId;
+  await test.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore(),b=writeBatch(db);
+   b.set(doc(db,'release/current'),{active:'verified',signup:true});
+   b.set(doc(db,owner),{name:'Sam',bio:'One step at a time',theme:'light',plus:false,habits:['h_1'],tasks:['t_1']});
+   b.set(doc(db,owner+'/items/h_1'),{kind:'habit',open:true,data:{active:true,name:'Morning walk',description:'',category:'Fitness',days_of_week:[],completions:[],created_at:'2026-01-01T12:15:00Z'}});
+   b.set(doc(db,owner+'/items/t_1'),{kind:'task',open:true,data:{title:'Submit assignment',status:'in_progress',priority:'medium',website_url:'https://example.org/',created_at:'2026-01-01T12:15:00Z'}});
+   await b.commit();
+  });
+  const context=await browser.newContext({viewport:{width:375,height:812},timezoneId:'Asia/Kolkata'});
+  page=await context.newPage();
+  page.setDefaultTimeout(7000);
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.log('Browser error',e.message.slice(0,140))});
+  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,150))});
+  const btn=(n)=>page.getByRole('button',{name:n,exact:true});
+  const nav=async n=>{await page.locator('nav').getByText(n,{exact:true}).click();await page.waitForFunction(x=>document.getElementById('heading').textContent===x,n)};
+  const shot=async n=>{
+   await page.waitForTimeout(380);
+   const width=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+   assert(width<=1,'horizontal scroll '+n+' '+width);
+   await page.screenshot({path:'test-'+n+'.png',fullPage:true});
+  };
+  await page.goto(base);
+  await page.locator('#email').waitFor();
+  await shot('login');
+  await page.fill('#email',email);await page.fill('#password',password);await page.click('#go');
+  await page.locator('#planner').waitFor();
+  await shot('today');
+  await btn('Complete Morning walk').click();await btn('Reopen Morning walk').waitFor();
+  await page.reload();await btn('Reopen Morning walk').waitFor();
+  await nav('Habits');await btn('+ Add habit').click();
+  await page.fill('[name=name]','Design class');await page.fill('[name=resource_url]','example.org/lecture');
+  await btn('Save').click();await page.getByText('Design class',{exact:true}).waitFor();
+  await btn('+ Add habit').click();await page.fill('[name=name]','Three');await btn('Save').click();
+  await page.locator('#formError').getByText(/two active habits/).waitFor();await btn('Close').click();
+  await shot('habits');
+  await nav('Tasks');await btn('Complete Submit assignment').click();await btn('Reopen Submit assignment').waitFor();
+  await btn('+ Add task').click();await page.fill('[name=title]','Read chapters');
+  await page.setInputFiles('[name=uploads]',{name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('personal notes')});
+  await btn('Save').click();await btn('↓ test.txt').waitFor();
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:7000}),btn('↓ test.txt').click()]);
+  assert.equal(fs.readFileSync(await file.path(),'utf8'),'personal notes');
+  await btn('Reopen Submit assignment').click();await btn('Complete Submit assignment').waitFor();
+  await shot('tasks');
+  await nav('Analytics');const chosen=await page.locator('.bars button').first().getAttribute('data-id');await page.locator('.bars button').first().click();
+  assert.equal(await page.locator('#pick').inputValue(),chosen);
+  assert.equal(await page.locator('.bars button').first().getAttribute('aria-pressed'),'true');
+  await shot('analytics');
+  await nav('Profile');await btn('Edit profile').click();await page.fill('[name=bio]','Changed bio');await btn('Save').click();
+  await page.getByText('Changed bio').waitFor();await page.click('#theme');
+  await page.waitForSelector('html[data-theme=dark]');
+  await shot('profile');
+  await page.setViewportSize({width:1280,height:820});
+  await nav('Today');await shot('wide');
+  const second=await context.newPage();second.setDefaultTimeout(7000);await second.goto(base);
+  await second.getByText('Read chapters',{exact:true}).waitFor();
+  await btn('Complete Read chapters').click();
+  await second.getByText('Read chapters',{exact:true}).waitFor({state:'hidden'});
+  await nav('Profile');await btn('Sign out').click();await page.locator('#authForm').waitFor();
+  assert(!await page.getByText('Changed bio').count());
+  assert.deepEqual(errors,[]);
+  console.log('PASS verified login, mobile UI, persisted check-in, free cap, task reopen, files, analytics, profile, desktop, live sync and logout');
+ }catch(e){if(page){console.log('state', (await page.locator('body').innerText()).slice(-390));}throw e}
+ finally{await browser.close();await test.cleanup()}
+})().catch(e=>{console.error(e.message.slice(0,510));process.exitCode=1});

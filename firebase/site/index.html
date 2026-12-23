@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HabitOS · Your day in one place</title>
+<meta name="description" content="Plan your classes, habits and deadlines in one place.">
+<meta name="theme-color" content="#163c32">
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/css/brand.css">
+<link rel="stylesheet" href="/planner.css">
+<script src="/app.js" defer></script>
+<script src="/install.js" defer></script>
+</head>
+<body>
+<header class="bar">
+<a href="#today" class="home-brand"><img src="/static/icons/icon-192.png" width="36" height="36" alt="">HabitOS</a>
+<nav id="tabs" aria-label="Main" hidden></nav>
+<button type="button" id="theme" class="plain" aria-label="Switch theme" title="Switch theme">◐</button>
+<button type="button" id="install-app" hidden>Install app</button>
+</header>
+<details class="install-help" hidden><summary>Install HabitOS</summary><p>On iPhone or iPad, use Share in Safari and choose Add to Home Screen. On Android or desktop, use Install app or Add to Home screen in your browser menu.</p></details>
+<main>
+<section id="gate">
+<div class="splash"><div class="day-sky" aria-hidden="true"><span></span></div>
+<div class="splash-copy"><p class="eyebrow">Your daily planner</p><h1>Pick up where<br>you <em>left off.</em></h1><p>Keep your classes, habits and deadlines together.</p></div>
+</div>
+<form id="authForm" hidden>
+<h2 id="authTitle">Welcome back</h2>
+<p id="authNote">Sign in to open your planner.</p>
+<button type="button" class="google" id="google"><strong>G</strong> Continue with Google</button>
+<div class="divider">or</div>
+<label id="nameField" hidden>Your name<input id="username" maxlength="60" autocomplete="name"></label>
+<label>Email<input type="email" id="email" autocomplete="email" required maxlength="254"></label>
+<label id="pwField">Password<input id="password" type="password" autocomplete="current-password" required minlength="6"></label>
+<button type="submit" class="primary" id="go">Sign in</button>
+<div class="row"><button id="switch" type="button" class="link">Create account</button><button id="reset" type="button" class="link">Forgot password?</button></div>
+<button type="button" id="resend" class="link" hidden>Send another verification email</button>
+<p id="authMessage" role="status"></p>
+</form>
+<div id="loading" role="status">Opening HabitOS…</div>
+</section>
+<section id="planner" hidden>
+<div class="panorama"><div id="scene"></div><div class="scene-copy"><p class="eyebrow" id="date"></p><h1 id="heading"></h1><p id="subtitle"></p></div><button class="how" data-action="help">How to use</button></div>
+<div id="view"></div>
+</section>
+</main>
+<div id="notice" role="status" hidden></div>
+<dialog id="editor"><form id="editForm"></form></dialog>
+<noscript>Enable JavaScript to use HabitOS.</noscript>
+</body>
+</html>

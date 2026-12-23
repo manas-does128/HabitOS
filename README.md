@@ -2,7 +2,9 @@
 
 HabitOS is a Flask and MongoDB productivity app for students and developers. Track habits, organize tasks, and review your progress in one dashboard.
 
-[Open HabitOS](https://habitos-1.onrender.com)
+[Open HabitOS](https://habitosdaily.web.app)
+
+The active planner uses Firebase Hosting, Firebase Authentication and Firestore. See [Firebase planner](firebase/README.md) for builds and tests. The Render instance now serves a forwarding page when it is running. The Flask and MongoDB instructions below cover the original app for local recovery only. New purchases and background notifications are paused.
 
 - [Features](#features)
 - [Preview](#preview)

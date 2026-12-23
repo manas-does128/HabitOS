@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.firebase/
+webconfig.json
+public/
+emulator.json
+test-public/
+test-*.png

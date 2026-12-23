@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // A version becomes usable only after an administrative verification and cutover.
+    match /release/current {
+      allow get: if verified();
+    }
+    match /versions/{version}/members/{uid} {
+      function owner() {
+        return verified() && request.auth.uid == uid &&
+          get(/databases/$(db)/documents/release/current).data.active == version;
+      }
+      function validProfile(p) {
+        return p.name is string && p.name.size() > 0 && p.name.size() <= 120 &&
+          p.bio is string && p.bio.size() <= 10000 && p.theme in ['light','dark'] &&
+          p.habits is list && p.tasks is list;
+      }
+      function validSlots(old, next) {
+        let removed = old.removeAll(next);
+        return (next.size() <= 2 || next.hasOnly(old)) &&
+          removed.size() <= 1 &&
+          (removed.size() == 0 || (removed[0] is string &&
+            (!existsAfter(/databases/$(db)/documents/versions/$(version)/members/$(uid)/items/$(removed[0])) ||
+            getAfter(/databases/$(db)/documents/versions/$(version)/members/$(uid)/items/$(removed[0])).data.open == false)));
+      }
+      allow get: if owner();
+      allow create: if owner() && get(/databases/$(db)/documents/release/current).data.signup == true && validProfile(request.resource.data) &&
+         request.resource.data.keys().hasOnly(['name','bio','theme','plus','habits','tasks']) &&
+         request.resource.data.plus == false && request.resource.data.habits == [] && request.resource.data.tasks == [];
+      allow update: if owner() && validProfile(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio','theme','habits','tasks']) &&
+        (resource.data.plus == true || (validSlots(resource.data.habits, request.resource.data.habits) &&
+        validSlots(resource.data.tasks, request.resource.data.tasks)));
+      match /items/{item} {
+        function permitted(d) {
+          let member = getAfter(/databases/$(db)/documents/versions/$(version)/members/$(uid)).data;
+          return d.keys().hasOnly(['kind','open','data']) && d.data is map && d.open is bool &&
+            ((d.kind == 'habit' && d.open == d.data.active && d.data.active is bool &&
+              d.data.name is string && d.data.completions is list && d.data.days_of_week is list &&
+              d.open == (item in member.habits)) ||
+             (d.kind == 'task' && d.data.title is string &&
+              d.data.status in ['todo','started','in_progress','done'] &&
+              d.open == (d.data.status != 'done') && d.open == (item in member.tasks)));
+        }
+        allow read: if owner();
+        allow create: if owner() && permitted(request.resource.data);
+        allow update: if owner() && request.resource.data.kind == resource.data.kind && permitted(request.resource.data);
+        allow delete: if owner() &&
+          !(item in getAfter(/databases/$(db)/documents/versions/$(version)/members/$(uid)).data.tasks) &&
+          !(item in getAfter(/databases/$(db)/documents/versions/$(version)/members/$(uid)).data.habits);
+      }
+      match /pieces/{piece} {
+        allow get, delete: if owner();
+        allow create: if owner() && request.resource.data.keys().hasOnly(['bytes']) &&
+          request.resource.data.bytes is bytes && request.resource.data.bytes.size() <= 524288;
+      }
+    }
+  }
+}
