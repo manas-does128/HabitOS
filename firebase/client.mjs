@@ -1,6 +1,6 @@
 import {auth,workspace} from './data.mjs';
 import {day,dateKey,atNoon,shift,scheduled,checked,streak,activity,week,stages,edited,setChecked,safeLink} from './model.mjs';
-import {onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,sendPasswordResetEmail,updateProfile} from 'firebase/auth';
+import {onIdTokenChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,sendPasswordResetEmail,updateProfile} from 'firebase/auth';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pretty=k=>atNoon(k).toLocaleDateString('en',{month:'short',day:'numeric'});
@@ -77,7 +77,12 @@ function disconnect(){
  $('subtitle').textContent='';$('planner').hidden=true;$('tabs').hidden=true;$('gate').hidden=false;
  splash.prepend(sky);$('notice').hidden=true;
 }
-onAuthStateChanged(auth,async user=>{
+let activeUid;
+onIdTokenChanged(auth,async user=>{
+ // A verified sign-in can reuse the same UID as an unverified session.
+ // Ordinary token refreshes must leave unsaved edits alone.
+ if(user?.emailVerified && activeUid===user.uid && api)return;
+ activeUid=user?.emailVerified?user.uid:null;
  const token=++generation;disconnect();
  if(!user||!user.emailVerified){showAuth(user?'Verify your email before signing in.':'');return}
  $('authForm').hidden=true;$('loading').hidden=false;
