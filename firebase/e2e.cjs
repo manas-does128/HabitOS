@@ -11,7 +11,7 @@ const post=async(path,body)=>{
 };
 (async()=>{
  const test=await initializeTestEnvironment({projectId:'demo-habitos',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
- const browser=await chromium.launch({executablePath:process.env.BRAVE_PATH||'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
+ const browser=await chromium.launch({executablePath:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
  let page;
  try{
   const email='sam@example.test',password='ExampleOnly2401';
@@ -63,6 +63,17 @@ const post=async(path,body)=>{
   assert.equal(fs.readFileSync(await file.path(),'utf8'),'personal notes');
   await btn('Reopen Submit assignment').click();await btn('Complete Submit assignment').waitFor();
   await shot('tasks');
+  await page.setViewportSize({width:1280,height:820});
+  const card=page.locator('.task-card').filter({hasText:'Read chapters'});
+  const taskId=await card.getAttribute('data-task');
+  await card.dragTo(page.locator('[data-stage="in_progress"] .task-drop'));
+  await page.locator('[data-stage="in_progress"] [data-task="'+taskId+'"]').waitFor();
+  await page.reload();await page.locator('[data-stage="in_progress"] [data-task="'+taskId+'"]').waitFor();
+  await page.setViewportSize({width:375,height:812});
+  await page.locator('[data-move="'+taskId+'"]').selectOption('started');
+  await page.locator('[data-stage="started"] [data-task="'+taskId+'"]').waitFor();
+  await shot('board');
+  console.log('PASS drag-and-drop persists after reload and mobile move controls save');
   await nav('Analytics');const chosen=await page.locator('.bars button').first().getAttribute('data-id');await page.locator('.bars button').first().click();
   assert.equal(await page.locator('#pick').inputValue(),chosen);
   assert.equal(await page.locator('.bars button').first().getAttribute('aria-pressed'),'true');
@@ -73,6 +84,9 @@ const post=async(path,body)=>{
   await shot('profile');
   await page.setViewportSize({width:1280,height:820});
   await nav('Today');await shot('wide');
+  assert.equal(await page.evaluate(()=>Object.keys(Chart.instances).length),2);
+  await nav('Analytics');assert.equal(await page.evaluate(()=>Object.keys(Chart.instances).length),2);
+  await nav('Today');
   const second=await context.newPage();second.setDefaultTimeout(7000);await second.goto(base);
   await second.getByText('Read chapters',{exact:true}).waitFor();
   await btn('Complete Read chapters').click();

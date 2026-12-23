@@ -14,6 +14,7 @@ const lessons={
  analytics:'Choose a date or select a bar to review that day. Rest days are left out of the unfinished habit count.',
  profile:'Edit your name, bio and theme, export a copy of your planner or request a password reset. Download task files from Tasks.'
 };
+let charts=[];
 let api,profile,records=[],stop,generation=0,working=false,mode='login',today=day(),selected=today,weekEnd=today,taskFilter='all',timer;
 const sky=document.querySelector('.day-sky'),splash=sky.parentElement;
 function theme(v){document.documentElement.dataset.theme=v}
@@ -149,30 +150,32 @@ function render(){
    content=metrics([[run.now,'Day streak'],[n+' / '+due.length,'Habits today'],[open.length,'Open tasks']])+
    '<div class="cols">'+panel(section('Today’s habits',button('habit','+ Habit'))+list(due,'Nothing scheduled today.'))+
    panel(section('Open tasks',button('task','+ Task'))+list(open,'You’re all caught up.')+button('done','Completed tasks ('+(tasks.length-open.length)+')','link'))+'</div>'+
-   panel(section('This week','<a href="#analytics">View analytics →</a>')+graph(all,tasks,today));
+   '<div class="cols">'+panel(section('Weekly habits','<a href="#analytics">View analytics →</a>')+'<div class="chart-box"><canvas id="weeklyChart" aria-label="Weekly habit completions" role="img"></canvas></div>')+panel(section('Task progress')+'<div class="chart-box"><canvas id="taskChart" aria-label="Tasks by stage" role="img"></canvas></div>')+'</div>';
  }else if(page==='habits'){
-   content=section('My habits',button('habit','+ Add habit','primary'))+panel(list(active,'Choose a small habit to start with.',true));
+   content=section('My habits',button('habit','+ Add habit','primary'))+'<div class="habit-grid">'+(active.length?active.map(h=>panel(entry(h,true)+'<div class="habit-week">'+Array.from({length:7},(_,i)=>{const k=shift(today,i-6);return '<span class="'+(checked(h,k)?'checked':scheduled(h,k)?'due':'rest')+'">'+week[atNoon(k).getDay()].slice(0,1)+'<b>'+(checked(h,k)?'✓':scheduled(h,k)?'·':'–')+'</b></span>'}).join('')+'</div>')).join(''):'<p>No habits yet.</p>')+'</div>';
    const archived=all.filter(h=>!h.active);
    if(archived.length)content+=panel('<details><summary>Archived ('+archived.length+')</summary>'+archived.map(h=>'<div class="row"><strong>'+esc(h.name)+'</strong>'+button('restore','Restore','',h.id)+'</div>').join('')+'</details>');
  }else if(page==='tasks'){
    content=section('My tasks',button('task','+ Add task','primary'))+
    '<div class="filters">'+Object.entries({all:'All',...stages}).map(([k,t])=>button('filter',t,k===taskFilter?'primary':'',k)).join('')+'</div><br>';
    const grouped=taskFilter==='all'?[...open,...tasks.filter(t=>t.status==='done')]:tasks.filter(t=>t.status===taskFilter);
-   content+=panel(list(grouped,'No tasks in this view.',true));
+   content+='<div class="task-board">'+Object.entries(stages).filter(([k])=>taskFilter==='all'||taskFilter===k).map(([k,title])=>'<section class="task-column" data-stage="'+k+'"><h3>'+title+' <span>'+tasks.filter(t=>t.status===k).length+'</span></h3><div class="task-drop">'+tasks.filter(t=>t.status===k).map(t=>'<div class="task-card" draggable="true" data-task="'+esc(t.id)+'">'+entry(t,true)+'<label class="move-label">Move to<select data-move="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'">'+Object.entries(stages).map(([v,label])=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+label+'</option>').join('')+'</select></label></div>').join('')+'</div></section>').join('')+'</div>';
  }else if(page==='analytics'){
    const a=activity(all,tasks,selected);
    const sum=(from,to)=>Array.from({length:7},(_,i)=>activity(all,tasks,shift(today,i-from))).reduce((s,e)=>s+e[to],0);
    content=section('Daily activity','<input aria-label="Activity date" type="date" id="pick" max="'+today+'" value="'+selected+'">')+
    panel('<h3>'+esc(fmt(selected))+'</h3>'+graph(all,tasks,selected)+metrics([[a.done,'Habits done'],[a.left,'Not done'],[a.finished,'Tasks done']])+
    '<div class="row">'+button('previous','← Earlier')+button('now','Today')+(selected<today?button('next','Later →'):'')+'</div>')+
-   panel('<h2>Weekly review</h2><p>'+quantity(sum(6,'done'),'habit check-in')+' and '+quantity(sum(6,'finished'),'finished task')+' in the past seven days.</p><p>The previous week had '+quantity(sum(13,'done'),'check-in')+' and '+quantity(sum(13,'finished'),'finished task')+'.</p>');
+   '<div class="cols">'+panel(section('Weekly trend')+'<div class="chart-box"><canvas id="weeklyChart" role="img" aria-label="Weekly trend"></canvas></div>')+panel(section('Monthly progress')+'<div class="chart-box"><canvas id="monthlyChart" role="img" aria-label="Monthly progress"></canvas></div>')+'</div>'+panel('<h2>Weekly review</h2><p>'+quantity(sum(6,'done'),'habit check-in')+' and '+quantity(sum(6,'finished'),'finished task')+' in the past seven days.</p><p>The previous week had '+quantity(sum(13,'done'),'check-in')+' and '+quantity(sum(13,'finished'),'finished task')+'.</p>');
  }else{
    content=metrics([[active.length,'Active habits'],[run.best,'Best streak'],[tasks.length-open.length,'Tasks done']])+
    panel(section(profile.name,button('profile','Edit profile'))+'<p>'+esc(auth.currentUser.email)+'</p><p>'+esc(profile.bio)+'</p>'+tag(profile.plus?'Plus · Unlimited habits and tasks':'Free · Two active habits and two open tasks')+
    '<div class="row">'+button('export','Export data')+button('password','Reset password')+button('logout','Sign out','danger')+'</div>')+
    panel('<h3>Planner settings</h3><p>Each day runs from 2 a.m. to 2 a.m. in your local time. Schedule times are saved. Background notifications and new upgrades are paused during the move.</p>');
  }
+ charts.forEach(c=>c.destroy());charts=[];
  $('view').innerHTML=content;
+ mountCharts(all,tasks);
  if($('pick'))$('pick').onchange=e=>{if(e.target.value&&e.target.value<=today){selected=e.target.value;render()}};
 }
 const dialog=$('editor');
@@ -278,3 +281,30 @@ window.addEventListener('hashchange',()=>{dialog.close();if(route()!=='tasks')ta
 function refresh(){const d=day();if(d!==today){selected=weekEnd=today=d;render()}}
 setInterval(refresh,30000);window.addEventListener('focus',refresh);
 if(!TEST_MODE&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+function mountCharts(habits,tasks){
+ if(!window.Chart)return;
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--text-primary').trim(),green=css.getPropertyValue('--plot').trim();
+ function plot(id,type,labels,datasets){
+  const canvas=$(id);if(!canvas)return;
+  charts.push(new Chart(canvas,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:matchMedia('(prefers-reduced-motion: reduce)').matches?false:{duration:280},plugins:{legend:{labels:{color:ink}},tooltip:{enabled:true}},scales:type==='doughnut'?{}:{x:{ticks:{color:ink},grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0,color:ink}}}}}));
+ }
+ const weekDays=Array.from({length:7},(_,i)=>shift(today,i-6));
+ plot('weeklyChart','line',weekDays.map(pretty),[{label:'Habits done',data:weekDays.map(k=>activity(habits,tasks,k).done),borderColor:green,backgroundColor:green,tension:.28,pointRadius:4}]);
+ const monthDays=Array.from({length:30},(_,i)=>shift(today,i-29));
+ plot('monthlyChart','bar',monthDays.map(pretty),[{label:'Done',data:monthDays.map(k=>activity(habits,tasks,k).done),backgroundColor:green},{label:'Not done',data:monthDays.map(k=>activity(habits,tasks,k).left),backgroundColor:'#bb9476'}]);
+ plot('taskChart','doughnut',Object.values(stages),[{data:Object.keys(stages).map(s=>tasks.filter(t=>t.status===s).length),backgroundColor:['#bac9c1','#d5b985','#7ba99d','#30644d'],borderWidth:0}]);
+}
+let dragging=null;
+document.addEventListener('dragstart',e=>{const card=e.target.closest('[data-task]');if(!card)return;dragging=card.dataset.task;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';card.classList.add('dragging')});
+document.addEventListener('dragend',()=>{dragging=null;document.querySelectorAll('.dragging,.drop-target').forEach(e=>e.classList.remove('dragging','drop-target'))});
+document.addEventListener('dragover',e=>{const col=e.target.closest('[data-stage]');if(!col||!dragging)return;e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));col.classList.add('drop-target')});
+async function moveTask(id,status){
+ if(!api||!Object.hasOwn(stages,status))return;
+ const original=records.find(t=>t.kind==='task'&&t.id===id);
+ if(!original||original.status===status)return;
+ try{await api.save('task',id,old=>{if(old.status!==original.status)throw Error('This task changed on another device. Try again.');return edited(old,{status})});message('Task moved')}
+ catch(e){message(errorText(e));render()}
+}
+document.addEventListener('drop',e=>{const col=e.target.closest('[data-stage]');if(!col||!dragging)return;e.preventDefault();const id=dragging;dragging=null;moveTask(id,col.dataset.stage)});
+document.addEventListener('change',e=>{if(e.target.matches('[data-move]'))moveTask(e.target.dataset.move,e.target.value)});

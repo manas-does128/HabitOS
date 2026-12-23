@@ -7,6 +7,7 @@ for(const child of ['art','css','static/icons'])fs.mkdirSync(path.join(out,child
 for(const file of ['index.html','planner.css','sw.js'])copy('site/'+file,file);
 for(const file of ['ridges.webp','stars.png','swifts.svg','moon.svg'])copy(source+'/static/art/'+file,'art/'+file);
 for(const file of ['icon-192.png','icon-512.png'])copy(source+'/static/icons/'+file,'static/icons/'+file);
+copy(source+'/static/vendor/chart-4.4.3.js','chart.js');
 copy('site/brand.css','css/brand.css');
 copy(source+'/static/js/install.js','install.js');
 const manifest=JSON.parse(fs.readFileSync(source+'/static/manifest.json','utf8'));
